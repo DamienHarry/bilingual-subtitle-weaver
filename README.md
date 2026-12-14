@@ -2,7 +2,11 @@
 
 **Merge SRT and WebVTT by time, even when two languages split the dialogue differently.** Adjust a late translation, correct linear drift, and see every interval where only one track is visible. Runs entirely in a browser tab.
 
-[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [Download the offline ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#中文说明) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
+[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [**Download HTML**](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html) · [Source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/tags/v1.0.0.zip) · [中文说明](#中文说明) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
+
+[![After a 450 ms correction and 80 ms snap, cues A3 and A4 share translation B3. A5 remains a sound caption.](example.svg)](https://damienharry.github.io/bilingual-subtitle-weaver/)
+
+**Offline use** — Open the downloaded HTML in a browser. The [v1.0.0 release](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.0.0) includes the license and [SHA-256 checksum](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/SHA256SUMS.txt).
 
 ## A one-minute example
 
@@ -44,9 +48,11 @@ Every start or end forms a boundary. Intervals are half-open. Silent gaps stay s
 
 ## 中文说明
 
+[下载单文件离线版](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html)后，用浏览器直接打开。也可以先用内置示例试用。
+
 把两份中英文或其他语言的字幕按时间合并。即使两边分句不同，字幕也按实际出现的时段组合。工具不负责翻译或语音识别。
 
-1. [试用在线示例](https://damienharry.github.io/bilingual-subtitle-weaver/)或[下载 ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip)，解压后打开 `index.html`。
+1. [试用在线示例](https://damienharry.github.io/bilingual-subtitle-weaver/)或[下载 ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/tags/v1.0.0.zip)，解压后打开 `index.html`。
 2. 将基准字幕放入 A，待校准字幕放入 B。B 晚了 450 毫秒时填 `-450`。
 3. 如果偏差逐渐变大，请用「双点校准」。从前后各找一句对应台词，按每个文件中从 1 开始的实际顺序填写序号。示例可用 1、1 和 6、4。
 4. 选择「仅单轨」或「短于 300 ms」检查异常。必要时开启吸附，核对后导出。筛选只改变预览，导出包含所有时段。
@@ -59,3 +65,5 @@ Run `node --test test.cjs` on Node.js 18 or later. The tests read the engine dir
 For a bug report, include the browser, alignment settings and two short **synthetic** subtitle samples. Do not post private transcripts or copyrighted subtitle files. Include a test for changes to parsing or timing.
 
 [MIT license](LICENSE) · For shifting a single track, see [Subtitle Offset Studio](https://github.com/DamienHarry/subtitle-offset-studio).
+
+[Automated tests](https://github.com/DamienHarry/bilingual-subtitle-weaver/actions/workflows/verify.yml) · [Browse more tools by task](https://damienharry.github.io/DamienHarry/tools.html)
