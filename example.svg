@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 412" width="1120" height="412" role="img" aria-labelledby="title desc">
+<title id="title">From ten cues to six intervals</title>
+<desc id="desc">Six English cues and four Chinese cues after a 450 millisecond shift and 80 millisecond snapping. One translation spans A3 and A4. A5 is a sound caption.</desc>
+<rect x="0" y="0" width="1120" height="412" rx="18" fill="#f4f7f1" stroke="none" stroke-width="1"/>
+<text x="38" y="48" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" font-size="32" fill="#203432" font-weight="700" xml:space="preserve">Two languages, one timeline</text>
+<text x="1082" y="46" font-family="Arial, Liberation Sans, sans-serif" text-anchor="end" font-size="20" fill="#485f70" font-weight="600" xml:space="preserve">B shifted −450 ms   /   80 ms snap</text>
+<rect x="35" y="75" width="1050" height="232" rx="13" fill="#ffffff" stroke="#d5e1d8" stroke-width="1"/>
+<text x="191" y="108" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="17" fill="#485f70" font-weight="500" xml:space="preserve">0 s</text>
+<path d="M191 121V285" stroke="#d9e2df" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="403.75" y="108" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="17" fill="#485f70" font-weight="500" xml:space="preserve">5 s</text>
+<path d="M403.75 121V285" stroke="#d9e2df" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="616.5" y="108" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="17" fill="#485f70" font-weight="500" xml:space="preserve">10 s</text>
+<path d="M616.5 121V285" stroke="#d9e2df" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="829.25" y="108" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="17" fill="#485f70" font-weight="500" xml:space="preserve">15 s</text>
+<path d="M829.25 121V285" stroke="#d9e2df" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="1042" y="108" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="17" fill="#485f70" font-weight="500" xml:space="preserve">20 s</text>
+<path d="M1042 121V285" stroke="#d9e2df" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<text x="58" y="151" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" font-size="19" fill="#203432" font-weight="700" xml:space="preserve">A   English</text>
+<text x="58" y="207" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" font-size="19" fill="#203432" font-weight="700" xml:space="preserve">B   Chinese</text>
+<text x="58" y="273" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" font-size="19" fill="#203432" font-weight="700" xml:space="preserve">Merged</text>
+<rect x="226.04" y="126" width="142.67" height="38" rx="6" fill="#224459" stroke="none" stroke-width="1"/>
+<text x="297.375" y="151" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#ffffff" font-weight="700" xml:space="preserve">A1</text>
+<rect x="387.73" y="126" width="146.92499999999995" height="38" rx="6" fill="#224459" stroke="none" stroke-width="1"/>
+<text x="461.1925" y="151" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#ffffff" font-weight="700" xml:space="preserve">A2</text>
+<rect x="553.675" y="126" width="100.12000000000012" height="38" rx="6" fill="#224459" stroke="none" stroke-width="1"/>
+<text x="603.735" y="151" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#ffffff" font-weight="700" xml:space="preserve">A3</text>
+<rect x="655.7950000000001" y="126" width="104.375" height="38" rx="6" fill="#224459" stroke="none" stroke-width="1"/>
+<text x="707.9825000000001" y="151" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#ffffff" font-weight="700" xml:space="preserve">A4</text>
+<rect x="787.6999999999999" y="126" width="66.08000000000004" height="38" rx="6" fill="#224459" stroke="none" stroke-width="1"/>
+<text x="820.74" y="151" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#ffffff" font-weight="700" xml:space="preserve">A5</text>
+<rect x="877.0550000000001" y="126" width="159.68999999999983" height="38" rx="6" fill="#224459" stroke="none" stroke-width="1"/>
+<text x="956.9" y="151" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#ffffff" font-weight="700" xml:space="preserve">A6</text>
+<rect x="226.04" y="182" width="142.67" height="38" rx="6" fill="#086356" stroke="none" stroke-width="1"/>
+<text x="297.375" y="207" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#ffffff" font-weight="700" xml:space="preserve">B1</text>
+<rect x="387.73" y="182" width="146.92499999999995" height="38" rx="6" fill="#086356" stroke="none" stroke-width="1"/>
+<text x="461.1925" y="207" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#ffffff" font-weight="700" xml:space="preserve">B2</text>
+<rect x="553.675" y="182" width="206.49500000000012" height="38" rx="6" fill="#086356" stroke="none" stroke-width="1"/>
+<text x="656.9225" y="207" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#ffffff" font-weight="700" xml:space="preserve">B3</text>
+<rect x="877.0550000000001" y="182" width="159.68999999999983" height="38" rx="6" fill="#086356" stroke="none" stroke-width="1"/>
+<text x="956.9" y="207" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#ffffff" font-weight="700" xml:space="preserve">B4</text>
+<rect x="226.04" y="248" width="142.67" height="38" rx="6" fill="#c9ecdc" stroke="none" stroke-width="1"/>
+<text x="297.375" y="273" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#086356" font-weight="700" xml:space="preserve">A + B</text>
+<rect x="387.73" y="248" width="146.92499999999995" height="38" rx="6" fill="#c9ecdc" stroke="none" stroke-width="1"/>
+<text x="461.1925" y="273" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#086356" font-weight="700" xml:space="preserve">A + B</text>
+<rect x="553.675" y="248" width="100.12000000000012" height="38" rx="6" fill="#c9ecdc" stroke="none" stroke-width="1"/>
+<text x="603.735" y="273" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#086356" font-weight="700" xml:space="preserve">A + B</text>
+<rect x="655.7950000000001" y="248" width="104.375" height="38" rx="6" fill="#c9ecdc" stroke="none" stroke-width="1"/>
+<text x="707.9825000000001" y="273" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#086356" font-weight="700" xml:space="preserve">A + B</text>
+<rect x="787.6999999999999" y="248" width="66.08000000000004" height="38" rx="6" fill="#fce1c9" stroke="none" stroke-width="1"/>
+<text x="820.74" y="273" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#9c4a18" font-weight="700" xml:space="preserve">A</text>
+<rect x="877.0550000000001" y="248" width="159.68999999999983" height="38" rx="6" fill="#c9ecdc" stroke="none" stroke-width="1"/>
+<text x="956.9" y="273" font-family="Arial, Liberation Sans, sans-serif" text-anchor="middle" font-size="18" fill="#086356" font-weight="700" xml:space="preserve">A + B</text>
+<text x="38" y="347" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" font-size="25" fill="#203432" font-weight="700" xml:space="preserve">15 → 6 intervals</text>
+<text x="38" y="380" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" font-size="18" fill="#485f70" font-weight="400" xml:space="preserve">Change with timing correction</text>
+<text x="389" y="347" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" font-size="22" fill="#086356" font-weight="700" xml:space="preserve">One translation spans A3 and A4</text>
+<text x="389" y="380" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" font-size="18" fill="#485f70" font-weight="400" xml:space="preserve">B3 stays visible across the cut at 10.9 s.</text>
+<text x="824" y="347" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" font-size="22" fill="#9c4a18" font-weight="700" xml:space="preserve">A5 stays on its own</text>
+<text x="824" y="380" font-family="Arial, Liberation Sans, sans-serif" text-anchor="start" font-size="18" fill="#485f70" font-weight="400" xml:space="preserve">[Wind in the reeds]</text>
+</svg>
