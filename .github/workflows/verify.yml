@@ -1,0 +1,72 @@
+name: Verify and package
+on:
+  push:
+    branches: [main]
+    paths: [index.html, test.cjs, .github/workflows/verify.yml]
+  pull_request:
+    paths: [index.html, test.cjs, .github/workflows/verify.yml]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Attach the offline HTML to an existing release (vX.Y.Z)'
+        required: true
+        default: v1.0.0
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - name: Fetch only the revision under review
+        id: source
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          ref="$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            ref="refs/tags/$TAG"
+          fi
+          git init -q
+          git fetch --quiet --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$ref"
+          git checkout --quiet --detach FETCH_HEAD
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Run the tests against the bundled page
+        run: node --test test.cjs
+
+  package:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+      TESTED_SHA: ${{ needs.test.outputs.sha }}
+    steps:
+      - name: Copy the tested page without executing project code
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$TESTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git init -q
+          git fetch --quiet --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG"
+          [[ "$(git rev-parse 'FETCH_HEAD^{commit}')" == "$TESTED_SHA" ]]
+          file="${GITHUB_REPOSITORY#*/}.html"
+          git show "$TESTED_SHA:index.html" > "$file"
+          git show "$TESTED_SHA:LICENSE" > LICENSE
+          sha256sum "$file" | tee SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - name: Attach new files without replacing existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" "${GITHUB_REPOSITORY#*/}.html" SHA256SUMS.txt LICENSE --repo "$GITHUB_REPOSITORY"
