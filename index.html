@@ -591,6 +591,7 @@ function labels() {
     $(key).setAttribute("aria-label",key[0].toUpperCase()+" · "+t(key[1]==="1"?"first":"last"));
   }
   $("order").textContent=flip?"B ↑   A ↓":"A ↑   B ↓";
+  $("order").setAttribute("aria-label",$("order").textContent+" · "+t("order"));
   $("order").setAttribute("aria-pressed",String(flip));
   $("exampleTag").hidden=!demo;
   tracks.forEach((track,i)=>{
