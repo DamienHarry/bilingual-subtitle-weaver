@@ -17,11 +17,11 @@ Open the demo, or extract the ZIP and open `index.html` in a modern browser. The
 3. Set **Snap B edges to A** to `80 ms`. You now have six intervals, including five bilingual intervals and one sound caption. The same Chinese sentence stays visible across two English cues.
 4. Choose **SRT** or **WebVTT**. The download contains all intervals, regardless of the current review filter. **Timing report** exports a separate JSON file without filenames or dialogue.
 
-| Time | Track A | Track B after alignment |
-| --- | --- | --- |
-| 00:08.500–00:10.900 | Then a heron lifted off | 忽然，一只苍鹭振翅飞过山脊。 |
-| 00:10.900–00:13.400 | and crossed the ridge. | 忽然，一只苍鹭振翅飞过山脊。 |
-| 00:14.000–00:15.600 | [Wind in the reeds] | — |
+| Interval | Track A above the aligned track B |
+| --- | --- |
+| 00:08.500 – 00:10.900 | Then a heron lifted off<br>忽然，一只苍鹭振翅飞过山脊。 |
+| 00:10.900 – 00:13.400 | and crossed the ridge.<br>忽然，一只苍鹭振翅飞过山脊。 |
+| 00:14.000 – 00:15.600 | [Wind in the reeds] |
 
 ## Estimate a constant shift
 
