@@ -2,7 +2,7 @@
 
 **Merge SRT and WebVTT by time, even when two languages split the dialogue differently.** Check a fixed offset or a playback rate change, then preview the result before applying it. Keep both languages in one file and make an edit list for the trouble spots. Works offline in a browser or with Node.js.
 
-[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [Try the drift demo](https://damienharry.github.io/bilingual-subtitle-weaver/#drift) · [Command line](#command-line) · [Current source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#中文说明) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
+[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [Try the drift demo](https://damienharry.github.io/bilingual-subtitle-weaver/#drift) · [Command line](#command-line) · [Current source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#chinese-guide) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
 
 [![After a 450 ms correction and 80 ms snap, cues A3 and A4 share translation B3. A5 remains a sound caption.](example.svg)](https://damienharry.github.io/bilingual-subtitle-weaver/)
 
@@ -90,7 +90,7 @@ Every start or end forms a boundary. Intervals are half-open. Silent gaps stay s
 - Limits per input are 4 MiB and 12,000 cues, with timestamps below 100 hours. Oversized lines, more than 24 simultaneous cues or excessive merged text trigger an error.
 - Files are processed locally. No account, external scripts, analytics or persistent storage. Opening the hosted page contacts GitHub Pages. Use **Save app** or the ZIP for disconnected work.
 
-## 中文说明
+## <a name="chinese-guide"></a>中文说明
 
 要使用偏移估算，请打开在线示例后选择「离线版」，或从当前 ZIP 打开 `index.html`。也可[下载旧版 v1.0.0](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html)后，用浏览器直接打开。旧版未包含偏移估算。
 
