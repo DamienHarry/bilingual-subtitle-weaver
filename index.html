@@ -104,7 +104,42 @@ dialog .bar{margin-top:14px}
  .idx{grid-row:1/3}.toolbar{padding:10px}.toolbar h2{font-size:15px}.wrap{width:94%}
  #filter{max-width:145px}#summary{font-size:12px}
 }
-#estimate{margin-top:10px;width:100%;font-size:13px}
+.cuts{border-top:1px solid var(--line);padding:10px 15px;background:#fafbff}
+.cuts label{font-size:13px}
+.cuts .group{gap:6px}
+.cuts .bar{gap:6px}
+.cuts select,.cuts button{min-height:32px;padding:5px 9px;font-size:13px}
+.cuts p{margin-top:5px;font-size:12px;color:#475976}
+#jump{margin-top:9px;padding-top:7px;border-top:1px solid #394563}
+#jump .bar{font:12px/1.45 Arial,sans-serif;gap:3px}
+#jump .group{gap:3px}
+#jump button{font-size:12px;min-height:30px;padding:2px 8px;background:#253250;color:#edf2ff;border:1px solid #51617f}
+#jump button:hover{background:#354568}
+#jump button:focus-visible,#seek:focus-visible{outline-color:#ffce84}
+#overview{position:relative;height:30px;display:flex;align-items:center;margin-left:29px}
+#strip{width:100%;display:flex;gap:1px;background:#313e5d;border-radius:3px;overflow:hidden}
+#strip i{display:grid;grid-template-rows:6px 6px;flex:1;background:#384461;gap:2px}
+#strip i::before,#strip i::after{content:"";display:block;min-width:0}
+#strip i::before{background:#ffbf6c;width:var(--a)}
+#strip i::after{background:#60dbc9;width:var(--b)}
+#seek{position:absolute;inset:0;width:100%;min-height:30px;height:30px;margin:0;padding:0;border:0;background:transparent;appearance:none;cursor:ew-resize}
+#seek::-webkit-slider-thumb{appearance:none;width:7px;height:24px;background:#fff;border-radius:3px;box-shadow:0 0 0 1px #18213b}
+#seek::-moz-range-thumb{width:7px;height:24px;background:#fff;border-radius:3px;border:1px solid #18213b}
+#seek::-moz-range-track{background:transparent}
+#overview::before{content:"A\A B";white-space:pre;position:absolute;left:-20px;font:10px/1 var(--mono);color:#d2deee}
+#estimateBox strong.share{display:block;margin-top:5px;font-size:13px}
+.auto{display:flex;gap:7px;margin-top:10px}
+.auto button{flex:1;padding:6px;font-size:13px}
+#ratio{font:13px var(--mono);max-width:100%}
+#evidence:empty{display:none}
+#evidence{font-size:12px;margin-top:7px}
+#evidence p{margin:4px 0}
+.band{display:grid;grid-template-columns:51px minmax(28px,1fr) max-content;gap:9px;align-items:center;margin:3px 0}
+.band i{height:6px;overflow:hidden;border-radius:4px;background:#bfdfd7}
+.band i::before{content:"";display:block;height:100%;width:var(--part);background:#147667}
+.band strong{font:12px var(--mono)}
+#examples{gap:5px}
+#examples .plain{padding-inline:8px}
 #estimateBox{padding:10px 12px;margin-top:8px;background:#e7f6f1;color:#115752;font-size:13px;border-radius:8px}
 #applyShift{margin-top:7px;max-width:100%;color:#07584e}
 </style>
@@ -121,7 +156,7 @@ dialog .bar{margin-top:14px}
 </header>
 <main class="wrap">
   <div class="intro bar"><div><h1 data-t="title"></h1><p data-t="desc"></p></div>
-    <div class="group"><button id="example" class="plain" data-t="example"></button><button id="clear" data-t="clear"></button></div>
+    <div class="group" id="examples"><button id="example" class="plain" data-t="example"></button><button id="watch" class="plain" data-t="driftDemo"></button><button id="clear" data-t="clear"></button></div>
   </div>
   <div class="layout">
     <aside class="options panel">
@@ -142,9 +177,13 @@ dialog .bar{margin-top:14px}
         <div id="manual" class="control">
           <div class="bar"><label for="shift" data-t="shift"></label><input type="number" min="-359999999" max="359999999" value="0" step="1" id="shift"></div>
           <div class="nudge"><button data-n="-500">−500</button><button data-n="-50">−50</button><button data-n="50">+50</button><button data-n="500">+500</button></div>
-          <button id="estimate" data-t="estimate"></button>
+          <div class="control bar"><label for="ratio" data-t="multiply"></label>
+            <select id="ratio"><option value="1">× 1</option></select>
+          </div>
+          <div class="auto"><button id="estimate" data-t="estimate"></button><button id="drift" data-t="detect"></button></div>
           <div id="estimateBox" hidden>
             <p role="status" id="suggestion"></p>
+            <div id="evidence"></div>
             <button id="applyShift"></button>
           </div>
         </div>
@@ -200,6 +239,12 @@ dialog .bar{margin-top:14px}
               <div id="guide"><div id="cursor"></div></div>
             </div>
             <div class="bar" id="ticks"><span id="from"></span><span id="to"></span></div>
+            <div id="jump" hidden>
+              <div class="bar"><label for="seek" data-t="seek"></label>
+                <div class="group"><button id="jumpFirst" data-t="begin"></button><button id="jumpMid" data-t="middle"></button><button id="jumpLast" data-t="lastCue"></button></div>
+              </div>
+              <div id="overview"><div aria-hidden="true" id="strip"></div><input type="range" id="seek" min="0" max="1" step="1" value="0"></div>
+            </div>
           </div>
         </div>
         <div class="metrics">
@@ -219,6 +264,15 @@ dialog .bar{margin-top:14px}
           </div>
           <div class="cue tableHead"><span>#</span><span data-t="startEnd"></span><span data-t="trackA"></span><span data-t="trackB"></span></div>
           <div id="rows"></div>
+          <div class="cuts">
+            <div class="bar">
+              <div class="group"><label for="padding" data-t="padding"></label>
+                <select id="padding"><option value="0">0 ms</option><option value="100">100 ms</option><option value="250">250 ms</option><option value="500">500 ms</option><option value="1000">1000 ms</option></select>
+              </div>
+              <button id="clips" data-t="clips"></button>
+            </div>
+            <p id="clipInfo" role="status"></p>
+          </div>
           <div class="bar" id="pages"><button id="back" data-t="back"></button><span class="meta" id="scope"></span><button id="forward" data-t="forward"></button></div>
         </div>
       </div>
@@ -226,7 +280,7 @@ dialog .bar{margin-top:14px}
   </div>
 </main>
 <footer class="wrap bar">
-  <details><summary data-t="help"></summary><p data-t="method"></p><p data-t="limits"></p><p data-t="privacy"></p></details>
+  <details><summary data-t="help"></summary><p data-t="method"></p><p data-t="driftHelp"></p><p data-t="limits"></p><p data-t="privacy"></p></details>
   <a href="https://github.com/DamienHarry/bilingual-subtitle-weaver" target="_blank" rel="noopener noreferrer" data-t="repo"></a>
 </footer>
 <dialog id="modal">
@@ -303,12 +357,23 @@ function readTrack(input) {
   return {cues, simplified, outOfOrder, format:web ? "VTT" : "SRT"};
 }
 
-// Suggest one constant shift from timestamps only. Never mutate either track.
-// Sample votes to find candidates, then score on all distinct starts and ends.
-function estimateShift(a,b) {
-  const radius=120000, tolerance=110, step=50;
+// Ratios multiply B timestamps before adding the offset. NTSC rates use
+// 24000/1001 exactly, so 23.976-to-25 duration scaling is 960/1001.
+const timeRatios=Object.freeze(["1","24/25","25/24","960/1001","1001/960","1000/1001","1001/1000"]);
+function ratioValue(key){
+  if(!timeRatios.includes(key))throw Error("rate");
+  const [n,d=1]=key.split("/").map(Number);
+  return n/d;
+}
+function edgeLists(a,b) {
   const edges=(cues,field)=>[...new Set(cues.map(c=>c[field]))].sort((x,y)=>x-y);
-  const groups=["start","end"].map(k=>[edges(a,k),edges(b,k)]);
+  return ["start","end"].map(k=>[edges(a,k),edges(b,k)]);
+}
+
+// Sample votes for a shift, then score distinct starts and ends one-to-one.
+// The same clock model is used to measure rates and to apply the adjustment.
+function alignment(groups) {
+  const radius=120000, tolerance=110, step=50;
   const possible=groups.reduce((n,[x,y])=>n+Math.min(x.length,y.length),0);
   if (groups.some(([x,y])=>Math.min(x.length,y.length)<3))return null;
   const votes=new Map();
@@ -333,7 +398,7 @@ function estimateShift(a,b) {
     }
   }
   function score(shift) {
-    const differences=[];
+    const differences=[],bins=[0,0,0];
     let starts=0;
     for(const [group,[left,right]] of groups.entries()) {
       let i=0,j=0;
@@ -344,13 +409,15 @@ function estimateShift(a,b) {
         if(i+1<left.length && Math.abs(left[i+1]-right[j]-shift)<Math.abs(delta)){i++;continue;}
         if(j+1<right.length && Math.abs(left[i]-right[j+1]-shift)<Math.abs(delta)){j++;continue;}
         differences.push(diff);
+        const band=left.length<=right.length?Math.floor(i*3/left.length):Math.floor(j*3/right.length);
+        bins[band]++;
         if(!group)starts++;
         i++;j++;
       }
     }
     const hits=differences.length;
     const weight=differences.reduce((n,d)=>n+1-Math.abs(d-shift)/(2*tolerance),0);
-    return {differences,hits,starts,weight,shift};
+    return {differences,hits,starts,weight,shift,bins};
   }
   const peaks=[...votes].map(([bin,n])=>({
     shift:bin*step,weight:2*n+(votes.get(bin-1)||0)+(votes.get(bin+1)||0)
@@ -368,12 +435,51 @@ function estimateShift(a,b) {
     return score(diffs[Math.floor(diffs.length/2)]);
   }).sort((x,y)=>y.weight-x.weight || Math.abs(x.shift)-Math.abs(y.shift));
   const best=ranked[0];
-  if(!best || best.starts<3 || best.hits-best.starts<3 || best.hits<possible*.6 ||
-      best.weight<possible*.5 || Math.abs(best.shift)>radius)return null;
+  if(!best||!best.hits)return null;
   const next=ranked.find(p=>Math.abs(p.shift-best.shift)>=2*tolerance);
-  if(next && next.weight>=best.weight*.86)return null;
+  const clear=best.starts>=3 && best.hits-best.starts>=3 && best.hits>=possible*.6 &&
+    best.weight>=possible*.5 && Math.abs(best.shift)<=radius && (!next||next.weight<best.weight*.86);
   const errors=best.differences.map(d=>Math.abs(d-best.shift)).sort((x,y)=>x-y);
-  return {offset:best.shift||0,matched:best.hits,possible,medianError:errors[Math.floor(errors.length/2)]};
+  return {clear,weight:best.weight,bins:best.bins,offset:best.shift||0,matched:best.hits,
+    possible,medianError:errors[Math.floor(errors.length/2)]};
+}
+
+function withRate(groups,scale){
+  return scale===1?groups:groups.map(([a,b])=>[a,b.map(t=>Math.round(t*scale))]);
+}
+function estimateShift(a,b,scale=1){
+  const found=alignment(withRate(edgeLists(a,b),scale));
+  if(!found?.clear)return null;
+  const {offset,matched,possible,medianError}=found;
+  return {offset,matched,possible,medianError};
+}
+
+// Do not infer a video's actual frame rate. Compare seven timing hypotheses,
+// including the strongest offset-only result, using no dialogue or cue IDs.
+// A short clip often fits two nearby ratios. Decline those suggestions.
+async function estimateDrift(a,b,tick=null){
+  const groups=edgeLists(a,b);
+  const thirds=[0,0,0];
+  for(const [left,right] of groups){
+    if([left,right].some(times=>times.length<18||times.at(-1)-times[0]<480000))return null;
+    const n=Math.min(left.length,right.length);
+    for(let k=0;k<n;k++)thirds[Math.floor(k*3/n)]++;
+  }
+  const candidates=[];
+  for(const key of timeRatios){
+    if(tick && !(await tick(candidates.length)))return null;
+    const scale=ratioValue(key);
+    const score=alignment(withRate(groups,scale));
+    candidates.push({key,scale,weight:0,matched:0,...score});
+  }
+  const fixed=candidates[0];
+  const [best,second]=candidates.sort((a,b)=>b.weight-a.weight);
+  if(!best.clear||best===fixed||best.medianError>65||best.matched<best.possible*.68||
+     best.matched-fixed.matched<Math.max(6,best.possible*.16)||second.weight>=best.weight*.86||
+     best.bins.some((hits,i)=>hits<thirds[i]*.5))return null;
+  const {key,scale,offset,matched,possible,medianError}=best;
+  return {key,scale,offset,matched,possible,medianError,fixed:fixed.matched,
+    bands:thirds.map((total,i)=>({total,matched:best.bins[i]}))};
 }
 
 // Two corresponding cue starts define a positive affine transform B -> A.
@@ -479,10 +585,95 @@ function timingReport(result,config) {
     }))
   };
 }
+const reviewFilters=Object.freeze(["all","both","single","onlyA","onlyB","short","stack"]);
+function selectIntervals(segments,filter){
+  if(!reviewFilters.includes(filter))throw Error("filter");
+  const selected=[];
+  segments.forEach((s,i)=>{
+    if(filter==="all"||s.kind===filter||(filter==="single"&&s.kind!=="both")||
+       (filter==="short"&&s.short)||(filter==="stack"&&s.stack))selected.push(i);
+  });
+  return selected;
+}
+// The edit list follows reference A in integer ms. Padding can include
+// neighbouring cues. Merge touching windows to avoid replaying them twice.
+function clipWindows(segments,filter,pad=0){
+  if(!Number.isInteger(pad)||pad<0||pad>5000)throw Error("padding");
+  const windows=[];
+  const lastEnd=segments.at(-1)?.end??0;
+  for(const i of selectIntervals(segments,filter)){
+    const s=segments[i],start=Math.max(0,s.start-pad),end=Math.min(lastEnd,s.end+pad);
+    const previous=windows.at(-1);
+    if(previous&&start<=previous.end)previous.end=Math.max(previous.end,end);
+    else windows.push({start,end});
+  }
+  const duration=windows.reduce((sum,w)=>sum+w.end-w.start,0);
+  return {windows,duration};
+}
+function windowsCSV(windows){
+  if(!windows.length)throw Error("noClips");
+  return "in_ms,out_ms\n"+windows.map(w=>w.start+","+w.end).join("\n")+"\n";
+}
+// Each column covers a contiguous range of review indices. Both rows use
+// the same denominator, so a split subtitle cannot occupy two slots at once.
+function reviewBands(segments,indices){
+  const n=indices.length,width=Math.min(n,96);
+  const out=Array.from({length:width},()=>({a:0,b:0,count:0}));
+  for(let i=0;i<n;i++){
+    const entry=segments[indices[i]],band=out[Math.floor((i+.5)*width/n)];
+    if(entry.a.length)band.a++;
+    if(entry.b.length)band.b++;
+    band.count++;
+  }
+  return out;
+}
+// A fictional field recording. Cue times are deliberately irregular. The B
+// clock runs long. These cue bodies are for display only, never estimation.
+function driftExample(){
+  const notes=[
+    [1750,3825,"Leave the tripod here.","把三脚架放在这儿。"],
+    [27200,3100,"Can you see the red buoy?","你看见红浮标了吗？"],
+    [83225,4500,"Across the water, near the willows.","在对岸，柳树旁边。"],
+    [138800,3200,"That's our starting point.","就从那里开始。"],
+    [157350,2950,"The wind has dropped.","风停了。"],
+    [225400,4250,"Listen for the wings before you look.","先听振翅声，再抬头。"],
+    [266750,3675,"There, above the reeds.","就在那儿，芦苇荡上方。"],
+    [329100,4000,"Hold the camera still.","相机拿稳。"],
+    [411850,3100,"I count six birds.","我数到六只鸟。"],
+    [455025,4500,"One more behind the boat.","船后面还有一只。"],
+    [472250,3150,"Seven, then.","那就是七只。"],
+    [534500,4750,"Mark the time in the notebook.","把时间记在本子上。"],
+    [611025,3350,"The smallest one is diving.","最小的那只潜下去了。"],
+    [642175,3100,"Keep watching the ripples.","盯着那圈涟漪。"],
+    [730725,4825,"It came up beside the buoy.","它在浮标旁边冒头了。"],
+    [793450,2950,"Take a second reading.","再记录一次。"],
+    [824500,3750,"This time, start on the left.","这次从左边数。"],
+    [858725,4000,"Three close together, four apart.","三只靠得近，四只分散着。"],
+    [915450,3550,"Still seven.","还是七只。"],
+    [978825,4525,"A fishing boat is coming round the bend.","一艘渔船从拐弯处驶来。"],
+    [1049125,3700,"Let's move back from the shore.","我们离岸边远一点。"],
+    [1075350,4500,"The birds are following the wake.","鸟群正追着船尾的水波。"],
+    [1177750,3550,"That's the last count for today.","今天就数到这里。"],
+    [1228175,4100,"Don't forget the tripod.","别忘了三脚架。"]
+  ];
+  return [0,1].map(i=>{
+    const time=t=>i?t:Math.round(t*24/25)+750;
+    return exportTrack(notes.map(([start,duration,en,zh])=>({
+      start:time(start),end:time(start+duration),a:[{body:i?zh:en}],b:[]
+    })),i?"vtt":"srt");
+  });
+}
+
 const samples = [
   "1\n00:00:00,800 --> 00:00:04,200\nWe set out before dawn.\n\n2\n00:00:04,600 --> 00:00:08,100\nBy first light, the lake was still.\n\n3\n00:00:08,500 --> 00:00:10,900\nThen a heron lifted off\n\n4\n00:00:10,900 --> 00:00:13,400\nand crossed the ridge.\n\n5\n00:00:14,000 --> 00:00:15,600\n[Wind in the reeds]\n\n6\n00:00:16,100 --> 00:00:19,900\nFor a moment, we saw two skies.",
   "WEBVTT\n\n00:01.250 --> 00:04.650\n天还没亮，我们就出发了。\n\n00:05.080 --> 00:08.500\n晨光初现，湖面静如镜。\n\n00:08.950 --> 00:13.850\n忽然，一只苍鹭振翅飞过山脊。\n\n00:16.550 --> 00:20.350\n那一刻，我们看到了两片天空。"
 ];
+
+if(typeof module!=="undefined"&&module.exports)module.exports=Object.freeze({
+  MAX_BYTES,readTrack,estimateShift,estimateDrift,fitAnchors,timeRatios,ratioValue,
+  weave,exportTrack,timingReport,selectIntervals,reviewFilters,clipWindows,windowsCSV,
+  reviewBands,driftExample,samples
+});
 </script>
 <script>
 "use strict";
@@ -492,15 +683,26 @@ let zh=/^zh/i.test(navigator.language);
 const words={
  local:["Processed on your device","本机处理"],offline:["↓ Save app","↓ 离线版"],
  title:["Merge bilingual subtitles","合并双语字幕"],desc:["Drop two SRT or WebVTT tracks, align their timing and review the result.","拖入两份 SRT 或 WebVTT 字幕，校准时间轴并预览合并结果。"],
- clear:["Clear","清空"],example:["Load example","载入示例"],sample:["EXAMPLE","示例"],tracks:["Subtitle tracks","字幕轨道"],
+ clear:["Clear","清空"],example:["Lake demo","湖边示例"],sample:["EXAMPLE","示例"],tracks:["Subtitle tracks","字幕轨道"],
  open:["Open","打开"],paste:["Paste","粘贴"],drop:["Drop .srt or .vtt","拖入 .srt 或 .vtt"],pasteTitle:["Paste subtitles","粘贴字幕"],cancel:["Cancel","取消"],load:["Use track","载入字幕"],pasted:["Pasted","已粘贴"],
- estimate:["Estimate shift from timing","按时间估算偏移"],
+ estimate:["Find offset","估算偏移"],detect:["Check drift","检测漂移"],driftDemo:["Drift demo","漂移示例"],
+ multiply:["B time scale","B 时间比例"],applyModel:["Apply both","应用两项"],
+ checking:["Checking time scales…","正在比较时间比例…"],
+ unsureRate:["No clear rate change. Try an offset or use two anchors. The check needs 18 distinct starts and ends across at least 8 minutes.","未发现可信的比例变化。可试固定偏移或双点校准。每轨需至少 18 个不同的开始和结束时间，跨度不少于 8 分钟。"],
+ begin:["First","开头"],lastCue:["Last","结尾"],seek:["Review order · gaps omitted","按筛选顺序定位 · 省略空白"],
+ padding:["Padding per side","两端各留"],clips:["↓ Review clips · CSV","↓ 复核片段 · CSV"],
+ clipHint:["Uses this filter. Overlapping clips merge. The SRT and VTT still include every interval.","仅按当前筛选导出片段，重叠自动合并。SRT 和 VTT 仍含全部区间。"],
+ noClips:["No matching intervals to export.","当前筛选没有可导出的区间。"],
+ projected:["Bilingual time","双语时长占比"],prior:["Cues before zero","零点前移除"],
+ early:["Early","前段"],middle:["Middle","中段"],late:["Late","后段"],
+ fixed:["Best offset only","仅调偏移"],aligned:["With rate","加上校速"],
+ noChange:["Current settings stay active until you apply.","确认前保持当前设置。"],
  uncertain:["No clear shift within ±120 s. Check the cues or use two anchors.","在 ±120 秒内没有明显的偏移值，请手动核对或使用双点校准。"],
  matched:["matched edges within 110 ms","个边界相差不超过 110 ms"],
  medianError:["median error","中位偏差"],applyShift:["Use","应用"],
- sync:["Align track B","校准轨道 B"],zero:["Reset timing","重置时间"],constant:["Offset","固定偏移"],fit:["Two anchors","双点校准"],
+ sync:["Align track B","校准轨道 B"],zero:["Reset timing","重置时间"],constant:["Offset & rate","偏移与校速"],fit:["Two anchors","双点校准"],
  shift:["Shift B (ms)","B 偏移（毫秒）"],ordinal:["Cue #","字幕序号"],first:["First pair","第一对"],last:["Later pair","第二对"],
- manualHelp:["Negative moves B earlier. A stays fixed.","负数让 B 提前，A 保持不动。"],
+ manualHelp:["Multiply B times first, then add the offset. Negative moves B earlier. A stays fixed.","先按比例调整 B 的时间，再加偏移。负数让 B 提前，A 保持不动。"],
  anchorHelp:["Enter two pairs of matching cue numbers in file order, starting at 1. Match an early line and a later one to correct steady drift.","输入两对对应字幕在文件中的序号，从 1 开始。选取一早一晚两个起点，校准匀速漂移。"],
  snap:["Snap B edges to A","B 边缘吸附至 A"],off:["Off","关闭"],download:["Export","导出"],order:["Swap subtitle order","交换上下行"],report:["↓ Timing report · JSON","↓ 时间轴报告 · JSON"],
  outputNote:["Exports all intervals as plain text. Review very short flashes first.","导出所有区间的纯文本字幕。建议先检查过短的片段。"],
@@ -510,6 +712,7 @@ const words={
  trackA:["Track A","轨道 A"],trackB:["Track B","轨道 B"],prev:["Previous interval","上一段"],next:["Next interval","下一段"],filter:["Filter intervals","筛选区间"],
  back:["Previous page","上一页"],forward:["Next page","下一页"],none:["No intervals match this filter.","没有符合筛选条件的区间。"],
  help:["How alignment works, limits & privacy","校准方法、限制与隐私"],repo:["Source & feedback ↗","源码与反馈 ↗"],
+ driftHelp:["Check drift compares the original time scale with six ratios based on 23.976, 24 and 25 fps. It tests the start and end times separately. Early, middle and late divide the smaller set of each kind of edge into thirds by order. A suggestion is a timing fit only. Review all three sections before export. Use two anchors for other steady rates and check edited cuts separately.","漂移检测会比较原始比例与基于 23.976、24 和 25 帧的六种时间比例。开始和结束边界分别比较，前中后段按数量较少的一侧分别三等分。建议只依据时间，导出前请核对三个时段。其他匀速偏差可用双点校准，不同剪辑版本请逐段检查。"],
  method:["Each start or end time creates a boundary. Every active line stays visible, even when translation and original use different splits. Bilingual time is the share of visible subtitle time with both tracks active. Snapping moves B edges to their nearest A boundary within the chosen tolerance. Reset timing disables all adjustments.","每个起止时间都是分界点。两份字幕分句不同时，所有生效中的文本仍会保留。双语时长占比以至少一轨有字幕的总时长为分母。吸附会把 B 的边缘移动到容差内最近的 A 边缘。重置时间会关闭所有调整。"],
  limits:["UTF-8 SRT and common WebVTT cues with millisecond timestamps, up to 4 MiB and 12,000 cues per track, under 100 hours. Use blank lines between cues. Styles, placement and cue IDs are not preserved. Standard emphasis tags are stripped and voice labels become text. Review the output in your player. No translation, encoding detection or cut detection.","支持 UTF-8 编码的 SRT 与常见 WebVTT，时间精度为毫秒。单轨上限 4 MiB、12000 条，时间小于 100 小时。每条字幕间需空行。输出不保留样式、位置或原始编号，常见强调标签会被移除，说话人标签转为文字。请在播放器中检查。工具不翻译、不检测编码或剪辑点。"],
  privacy:["Files stay in this tab. The app uses no external libraries, analytics or persistent storage. The timing report lists times and cue numbers without text or filenames. The offline download contains only the app and its example.","文件仅在当前标签页处理。应用没有外部依赖、统计脚本或持久存储。时间轴报告只含时间、序号和统计，不含字幕文本及文件名。离线版只包含应用和示例。"],
@@ -536,12 +739,18 @@ function save(value,type,name) {
 }
 let tracks=[null,null], demo=false, fitting=false, flip=false, pasteSide=0, serial=0;
 let config, result=null, filtered=[], chosen=0, filter="all", page=0;
+let estimateId=0;
+for(const key of timeRatios.slice(1)){
+  const option=el("option",null,"× "+key+" · "+(100*ratioValue(key)).toFixed(3).replace(/\.?0+$/,"")+"%");
+  option.value=key;$("ratio").append(option);
+}
 const perPage=60;
-const filters=["all","both","single","onlyA","onlyB","short","stack"];
+const filters=reviewFilters;
 const cueCount=n=>zh ? n+" 条" : n+(n===1?" cue":" cues");
 function defaults(sample) {
   fitting=false;filter="all";chosen=0;page=0;
   $("shift").value=sample?"-450":"0";
+  $("ratio").value="1";$("padding").value="0";
   $("snap").value=sample?"80":"0";
   $("a1").value=$("b1").value=1;
   $("a2").value=tracks[0]?.cues.length||2;
@@ -609,7 +818,9 @@ function labels() {
 function run(keep=false) {
   const oldStart=keep ? result?.segments[filtered[chosen]]?.start : null;
   result=null;error("");labels();
-  $("estimate").disabled=!tracks.every(Boolean);
+  estimateId++;
+  $("drift").disabled=$("estimate").disabled=!tracks.every(Boolean);
+  $("evidence").replaceChildren();
   $("estimateBox").hidden=true;$("suggestion").textContent="";$("applyShift").onclick=null;$("applyShift").textContent="";
   if(tracks.every(Boolean)) {
     try {
@@ -620,7 +831,7 @@ function run(keep=false) {
       } else {
         const offset=$("shift").valueAsNumber;
         if (!Number.isInteger(offset) || Math.abs(offset)>=MAX_TIME) throw Error("offset");
-        config={scale:1,offset};
+        config={scale:ratioValue($("ratio").value),offset};
       }
       config.tolerance=Number($("snap").value);
       result=weave(a,b,config);
@@ -630,6 +841,8 @@ function run(keep=false) {
   for (const id of ["srt","vtt","report","order"])$(id).disabled=!result;
   if(!result){
     filtered=[];chosen=0;
+    $("clipInfo").textContent="";$("clips").disabled=true;
+    $("strip").replaceChildren();$("seek").removeAttribute("aria-valuetext");$("jump").hidden=true;
     for(const id of ["rows","captions","trackA","trackB","filter","summary","timecode","segmentNum","length","scope","from","to"])
       $(id).replaceChildren();
     return;
@@ -638,6 +851,7 @@ function run(keep=false) {
   const totals={...stats,all:segments.length,single:stats.onlyA+stats.onlyB};
   const ratio=(100*stats.pairedMs/stats.showMs).toFixed(1)+"%";
   const info=[zh?"双语时长占比 "+ratio:ratio+" of caption time is bilingual"];
+  if(config.scale!==1)info.push("B × "+config.scale.toFixed(6)+" "+(config.offset>=0?"+ ":"− ")+Math.abs(config.offset).toFixed(1)+" ms");
   if(counts.snapped)info.push(zh?"已吸附 "+counts.snapped+" 条 B 字幕":counts.snapped+(counts.snapped===1?" B cue snapped":" B cues snapped"));
   if(counts.dropped)info.push(zh?"零点前移除 "+counts.dropped+" 条":counts.dropped+" before zero removed");
   if(counts.trimmed)info.push(zh?"裁剪 "+counts.trimmed+" 条":counts.trimmed+" trimmed at zero");
@@ -658,14 +872,22 @@ function filterRows(mode,anchor=null) {
   if(!result)return;
   filter=mode;$("filter").value=mode;
   document.querySelectorAll(".metric").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===mode)));
-  filtered=[];
-  result.segments.forEach((s,i)=>{
-    if(mode==="all" || s.kind===mode || (mode==="single"&&s.kind!=="both") ||
-      (mode==="short"&&s.short) || (mode==="stack"&&s.stack))filtered.push(i);
-  });
+  filtered=selectIntervals(result.segments,mode);
+  showClipCount();
   const found=anchor==null ? 0 : filtered.findIndex(i=>result.segments[i].end>anchor);
   chosen=found<0 ? Math.max(0,filtered.length-1) : found;
   page=Math.floor(chosen/perPage);
+  $("jump").hidden=filtered.length<12;
+  $("seek").max=Math.max(0,filtered.length-1);
+  $("strip").replaceChildren();
+  if(!$("jump").hidden){
+    for(const band of reviewBands(result.segments,filtered)){
+      const cell=el("i");
+      cell.style.setProperty("--a",100*band.a/band.count+"%");
+      cell.style.setProperty("--b",100*band.b/band.count+"%");
+      $("strip").append(cell);
+    }
+  }
   drawRows();selectRow(chosen,false);
 }
 const textOf=list=>list.map(c=>c.body).join("\n");
@@ -735,6 +957,8 @@ function selectRow(index,scroll=true) {
   if(scroll)row.scrollIntoView({block:"nearest"});
   $("segmentNum").textContent="#"+(n+1)+" / "+result.segments.length;
   $("timecode").textContent=clock(s.start)+" → "+clock(s.end);
+  $("seek").value=String(index);
+  $("seek").setAttribute("aria-valuetext",(index+1)+" / "+filtered.length+" · "+clock(s.start));
   $("length").textContent=((s.end-s.start)/1000).toFixed(3)+" s";
   for(const k of flip?["b","a"]:["a","b"]) {
     if(s[k].length)$("captions").append(el("div","cap "+k,textOf(s[k])));
@@ -742,18 +966,68 @@ function selectRow(index,scroll=true) {
   $("captions").scrollTop=0;
   drawRail(s);
 }
-$("estimate").onclick=()=>{
-  if(!tracks.every(Boolean))return;
-  const guess=estimateShift(tracks[0].cues,tracks[1].cues);
+function displayChoice(guess,drift){
   $("estimateBox").hidden=false;
   $("applyShift").hidden=!guess;
-  if(!guess){$("suggestion").textContent=t("uncertain");return;}
+  $("applyShift").onclick=null;
+  $("evidence").replaceChildren();
+  if(!guess){$("suggestion").textContent=t(drift?"unsureRate":"uncertain");return;}
+  const offset=(guess.offset>0?"+":"")+guess.offset+" ms";
+  let preview;
+  try{
+    preview=weave(tracks[0].cues,tracks[1].cues,{
+      scale:drift?guess.scale:ratioValue($("ratio").value),
+      offset:guess.offset,tolerance:Number($("snap").value)
+    });
+  }catch(err){
+    $("suggestion").textContent=issue(err);$("applyShift").hidden=true;return;
+  }
   $("suggestion").textContent=guess.matched+" / "+guess.possible+" "+t("matched")+
     " · "+t("medianError")+" "+guess.medianError+" ms";
-  $("applyShift").textContent=t("applyShift")+" "+(guess.offset>0?"+":"")+guess.offset+" ms";
+  if(drift){
+    const root=$("evidence");
+    root.append(el("p",null,t("fixed")+" "+guess.fixed+" → "+t("aligned")+" "+guess.matched));
+    for(const [i,band] of guess.bands.entries()){
+      const row=el("div","band"),meter=el("i");
+      meter.setAttribute("aria-hidden","true");
+      meter.style.setProperty("--part",100*band.matched/band.total+"%");
+      row.append(el("span",null,t(["early","middle","late"][i])),meter,el("strong",null,band.matched+" / "+band.total));
+      root.append(row);
+    }
+  }
+  const percent=stats=>(stats.pairedMs*100/stats.showMs).toFixed(1)+"%";
+  const change=(result?percent(result.stats)+" → ":"")+percent(preview.stats);
+  $("evidence").append(el("strong","share",t("projected")+" "+change));
+  if(preview.counts.dropped)$("evidence").append(el("p",null,t("prior")+" "+preview.counts.dropped));
+  $("evidence").append(el("p",null,t("noChange")));
+  $("applyShift").textContent=drift?t("applyModel")+" · × "+guess.key+" "+offset:t("applyShift")+" "+offset;
   $("applyShift").onclick=()=>{
+    if(drift)$("ratio").value=guess.key;
     $("shift").value=String(guess.offset);fitting=false;run(true);$("shift").focus();
   };
+}
+$("estimate").onclick=()=>{
+  if(!tracks.every(Boolean))return;
+  estimateId++;$("drift").disabled=false;
+  displayChoice(estimateShift(tracks[0].cues,tracks[1].cues,ratioValue($("ratio").value)),false);
+};
+$("drift").onclick=async()=>{
+  if(!tracks.every(Boolean))return;
+  const id=++estimateId;
+  $("drift").disabled=true;
+  $("estimateBox").hidden=false;$("applyShift").hidden=true;$("applyShift").onclick=null;
+  $("evidence").replaceChildren();
+  $("suggestion").textContent=t("checking");
+  const tick=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve(estimateId===id)));
+  const guess=await estimateDrift(tracks[0].cues,tracks[1].cues,tick);
+  if(estimateId!==id)return;
+  $("drift").disabled=false;
+  displayChoice(guess,true);
+};
+$("watch").onclick=()=>{
+  serial++;demo=true;flip=false;
+  tracks=driftExample().map((str,i)=>({...readTrack(str),name:i?"watch-zh.vtt":"watch-en.srt"}));
+  defaults(false);run();$("drift").click();
 };
 $("example").onclick=loadExample;
 $("clear").onclick=()=>{serial++;tracks=[null,null];demo=false;flip=false;defaults(false);run();};
@@ -763,13 +1037,37 @@ $("constant").onclick=()=>{fitting=false;run(true);};
 $("fit").onclick=()=>{fitting=true;run(true);};
 $("reset").onclick=()=>{defaults(false);run();};
 $("order").onclick=()=>{flip=!flip;run(true);};
-$("snap").onchange=()=>run(true);
+$("snap").onchange=$("ratio").onchange=()=>run(true);
 for(const id of ["shift","a1","a2","b1","b2"])$(id).oninput=()=>run(true);
 document.querySelectorAll("[data-n]").forEach(b=>{b.onclick=()=>{
   $("shift").value=($("shift").valueAsNumber||0)+Number(b.dataset.n);run(true);
 };});
 document.querySelectorAll(".metric").forEach(b=>{b.onclick=()=>filterRows(b.dataset.k);});
 $("filter").onchange=()=>filterRows($("filter").value);
+function showClipCount(){
+  if(!result)return;
+  const {windows,duration}=clipWindows(result.segments,filter,Number($("padding").value));
+  $("clips").disabled=!windows.length;
+  const n=windows.length,label=n+(zh?" 段":n===1?" clip":" clips");
+  $("clipInfo").textContent=n?label+" · "+(duration/1000).toFixed(3)+" s · "+t("clipHint"):t("noClips");
+}
+$("padding").onchange=showClipCount;
+$("clips").onclick=()=>{
+  if(!result)return;
+  const {windows}=clipWindows(result.segments,filter,Number($("padding").value));
+  if(windows.length)save(windowsCSV(windows),"text/csv;charset=utf-8","review-clips.csv");
+};
+function seek(index){
+  if(!result||!filtered.length)return;
+  selectRow(index,false);
+  const box=$("rows"),row=box.querySelector("[aria-current]");
+  const bounds=box.getBoundingClientRect(),current=row.getBoundingClientRect();
+  box.scrollTop+=current.top-bounds.top-(bounds.height-current.height)/2;
+}
+$("jumpFirst").onclick=()=>seek(0);
+$("jumpMid").onclick=()=>seek(Math.floor(filtered.length/2));
+$("jumpLast").onclick=()=>seek(filtered.length-1);
+$("seek").oninput=()=>seek($("seek").valueAsNumber);
 $("next").onclick=()=>selectRow(chosen+1);
 $("prev").onclick=()=>selectRow(chosen-1);
 $("back").onclick=()=>selectRow((page-1)*perPage,false);
@@ -816,7 +1114,7 @@ document.addEventListener("drop",e=>{
   for(const i of [0,1])$("box"+i).classList.remove("hot");
   if(!$("modal").open)readFiles(e.dataTransfer.files,e.target.closest("#box1") ? 1 : 0);
 });
-loadExample();
+if(location.hash==="#drift")$("watch").click();else loadExample();
 </script>
 </body>
 </html>

@@ -9,6 +9,8 @@ new vm.Script(page.split("<script>")[1].split("</script>")[0]);
 const core=page.split('<script id="engine">')[1].split("</script>")[0];
 const {readTrack,clock,parseTime,fitAnchors,estimateShift,weave,exportTrack,adjustTrack,timingReport,samples} =
   vm.runInNewContext(core+";({readTrack,clock,parseTime,fitAnchors,estimateShift,weave,exportTrack,adjustTrack,timingReport,samples})");
+const {timeRatios,ratioValue,estimateDrift,driftExample,reviewBands}=vm.runInNewContext(
+  core+";({timeRatios,ratioValue,estimateDrift,driftExample,reviewBands})");
 const plain = a=>JSON.parse(JSON.stringify(a));
 const make=(...spans)=>spans.map(([start,end,body],i)=>({num:i+1,start,end,body:body||String(i+1)}));
 const a=readTrack(samples[0]).cues, b=readTrack(samples[1]).cues;
@@ -162,5 +164,91 @@ test("100 jittered irregular timelines recover positive and negative shifts and 
     assert.ok(Math.abs(hint.offset-shift)<=30);
     assert.equal(hint.matched,2*right.length);
     assert.equal(JSON.stringify([left,right]),snapshot);
+  }
+});
+
+test("the drift demo fits B × 24/25 + 750 ms and preserves all 24 cue pairs",async()=>{
+  const pair=driftExample();
+  for(const [i,name] of ["watch-en.srt","watch-zh.vtt"].entries())
+    assert.equal(pair[i],readFileSync(join(__dirname,"examples",name),"utf8").replaceAll("\r\n","\n"));
+  const [a,b]=pair.map(v=>readTrack(v).cues);
+  const before=plain([a,b]),s=await estimateDrift(a,b);
+  assert.deepEqual([s.key,s.scale,s.offset,s.matched,s.possible,s.fixed],["24/25",.96,750,48,48,3]);
+  assert.deepEqual(plain(s.bands),Array(3).fill({matched:16,total:16}));
+  assert.equal(estimateShift(a,b,s.scale).offset,750);
+  assert.deepEqual(plain([a,b]),before);
+  const config={offset:s.offset,scale:s.scale,tolerance:0};
+  const result=weave(a,b,config);
+  assert.equal(result.segments.length,24);
+  assert.equal(result.stats.both,24);
+  assert.equal(result.stats.pairedMs,result.stats.showMs);
+  assert.doesNotMatch(JSON.stringify(timingReport(result,config)),/tripod|三脚架|watch-zh/);
+  for(const fmt of ["srt","vtt"]){
+    const output=readTrack(exportTrack(result.segments,fmt));
+    assert.deepEqual(plain(output.cues.map(c=>[c.start,c.end])),plain(a.map(c=>[c.start,c.end])));
+  }
+});
+test("all six ratios work with jitter, missing cues, different splits and shuffled display order",async()=>{
+  let seed=15523;
+  const random=max=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return Math.floor((seed/2**32)*max);};
+  assert.deepEqual(plain(timeRatios),["1","24/25","25/24","960/1001","1001/960","1000/1001","1001/1000"]);
+  for(let turn=0;turn<24;turn++){
+    const key=timeRatios[1+turn%6];
+    const [n,d]=key.split("/").map(Number);
+    const offset=random(120001)-60000;
+    const at=v=>Math.round(v*n/d)+offset+random(81)-40;
+    const left=[],right=[];
+    let t=96000;
+    for(let k=1;k<=46;k++){
+      t+=11500+random(24700);
+      const end=t+900+random(3800);
+      if(k%17)right.push({start:t,end});
+      if(k%11===0){
+        const middle=at((t+end)/2);
+        left.push({start:at(t),end:middle},{start:middle,end:at(end)});
+      }else if(k%13)left.push({start:at(t),end:at(end)});
+    }
+    const s=await estimateDrift(left.reverse(),right);
+    assert.ok(s,turn+" expected a reliable clock estimate");
+    assert.equal(s.key,key);
+    assert.equal(s.scale,n/d);
+    assert.ok(Math.abs(s.offset-offset)<=40);
+    assert.equal(s.matched,s.bands.reduce((n,x)=>n+x.matched,0));
+    assert.equal(s.possible,s.bands.reduce((n,x)=>n+x.total,0));
+    assert.ok(s.bands.every(b=>b.matched>=b.total*.5&&b.matched<=b.total));
+  }
+  for(const k of ["1/0","0","24.0","24/23.976","1;"])assert.throws(()=>ratioValue(k),/rate/);
+});
+test("reject constant offsets, short spans, uncertain repeats and a cut affecting the final third",async()=>{
+  const [a,b]=driftExample().map(v=>readTrack(v).cues);
+  const repeated=Array.from({length:71},(_,i)=>({start:i*14000,end:i*14000+2000}));
+  const change=(items,fn)=>items.map(({start,end},i)=>({start:fn(start,i),end:fn(end,i)}));
+  assert.equal(await estimateDrift(a,change(a,t=>t+2500)),null);
+  assert.equal(await estimateDrift(a.slice(0,17),b),null);
+  assert.equal(await estimateDrift(change(a,t=>t/10),change(b,t=>t/10)),null);
+  assert.equal(await estimateDrift(repeated,change(repeated,t=>t*25/24+900)),null);
+  assert.equal(await estimateDrift(change(a,(t,i)=>i>=16?t+4900:t),b),null);
+  assert.equal(await estimateDrift(change(a,t=>t+235000),b),null);
+  let ticks=0;
+  assert.equal(await estimateDrift(a,b,async()=>++ticks<3),null);
+  assert.equal(ticks,3);
+});
+
+test("the seek strip counts only filtered intervals and stays bounded on long tracks",()=>{
+  for(const n of [0,1,12,24,64,95,96,97,108,194,1000,47999]){
+    const segments=Array.from({length:n},(_,i)=>({a:i%3?[1]:[],b:i%2||i%3===0?[1]:[]}));
+    const all=segments.map((_,i)=>i);
+    for(const indexes of [all,all.filter(i=>i%5!==0)]){
+      const bands=reviewBands(segments,indexes);
+      assert.equal(bands.length,Math.min(96,indexes.length));
+      let offset=0;
+      for(const band of bands){
+        assert.ok(band.count>0);
+        const ids=indexes.slice(offset,offset+band.count);
+        for(const key of ["a","b"])assert.equal(band[key],ids.filter(i=>segments[i][key].length>0).length);
+        offset+=band.count;
+      }
+      assert.equal(offset,indexes.length);
+    }
   }
 });

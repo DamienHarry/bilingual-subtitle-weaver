@@ -1,19 +1,19 @@
 # Bilingual Subtitle Weaver
 
-**Merge SRT and WebVTT by time, even when two languages split the dialogue differently.** Adjust a late translation, correct linear drift, and see every interval where only one track is visible. Runs entirely in a browser tab.
+**Merge SRT and WebVTT by time, even when two languages split the dialogue differently.** Check a fixed offset or a playback rate change, then preview the result before applying it. Keep both languages in one file and make an edit list for the trouble spots. Works offline in a browser or with Node.js.
 
-[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [v1.0.0 HTML](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html) · [Current source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#中文说明) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
+[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [Try the drift demo](https://damienharry.github.io/bilingual-subtitle-weaver/#drift) · [Command line](#command-line) · [Current source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#中文说明) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
 
 [![After a 450 ms correction and 80 ms snap, cues A3 and A4 share translation B3. A5 remains a sound caption.](example.svg)](https://damienharry.github.io/bilingual-subtitle-weaver/)
 
-**Current offline version** — Choose **Save app** in the demo or open `index.html` from the current ZIP. The original v1.0.0 HTML predates shift estimation. The [v1.0.0 release](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.0.0) includes the license and [SHA-256 checksum](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/SHA256SUMS.txt).
+**Current offline version** — Choose **Save app** in the demo or open `index.html` from the current ZIP. The original [v1.0.0 HTML](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html) predates shift and rate estimation. The [v1.0.0 release](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.0.0) includes the license and [SHA-256 checksum](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/SHA256SUMS.txt).
 
 ## A one-minute example
 
 Open the demo, or extract the ZIP and open `index.html` in a modern browser. The sample combines six English cues with four Chinese cues.
 
 1. Choose **Reset timing**. The translation starts 450 ms late. The review shows 15 intervals with some single-language fragments.
-2. Select **Estimate shift from timing**. All eight distinct edges in the smaller track align within 110 ms. Confirm **Use -450 ms** or enter that value manually. This leaves two flashes shorter than 300 ms.
+2. Select **Find offset**. All eight distinct edges in the smaller track align within 110 ms. Confirm **Use -450 ms** or enter that value manually. This leaves two flashes shorter than 300 ms.
 3. Set **Snap B edges to A** to `80 ms`. You now have six intervals, including five bilingual intervals and one sound caption. The same Chinese sentence stays visible across two English cues.
 4. Choose **SRT** or **WebVTT**. The download contains all intervals, regardless of the current review filter. **Timing report** exports a separate JSON file without filenames or dialogue.
 
@@ -25,9 +25,47 @@ Open the demo, or extract the ZIP and open `index.html` in a modern browser. The
 
 ## Estimate a constant shift
 
-Choose **Offset → Estimate shift from timing**. No change is applied until you confirm it. The estimate uses only cue times, with separate votes for start and end edges within ±120 seconds. It samples candidate offsets, checks them against the complete timelines and refines them with the median matched offset.
+Choose **Offset & rate → Find offset**. Leave **B time scale** at × 1 for an ordinary shift. No change is applied until you confirm it. The estimate uses only cue times, with separate votes for start and end edges within ±120 seconds. It samples candidate offsets, checks them against the complete timelines and refines them with the median matched offset.
 
 At least three starts and three ends must match. Ambiguous or weak candidates produce no suggestion. The percentage of matching edges is relative to the smaller count of distinct edges of each type. The estimate cannot judge whether the words match. Check both ends of the video, especially with repetitive dialogue, title cards, different cuts or drift. Use two anchors if the offset changes over time.
+
+## When the end is out of sync
+
+[Open the drift example](https://damienharry.github.io/bilingual-subtitle-weaver/#drift). In this fictional field recording, two languages cover the same bird count. A constant shift lines up only 3 of 48 edges. The suggested clock change lines up all 48.
+
+1. Open **Drift demo** or load [watch-en.srt](examples/watch-en.srt) and [watch-zh.vtt](examples/watch-zh.vtt) and select **Check drift**. The preview compares timing only. The original settings still apply.
+2. Check the early, middle and late matches. A time multiplier of `24/25` followed by `+750 ms` raises the bilingual share of caption time from **10.3% to 100%** in this example.
+3. Choose **Apply both**. Jump to **First**, **Middle** and **Last** above the review list. The 24 English cues and their translations now share identical intervals. Use **Reset timing** to undo the calibration.
+
+[![The drift preview compares 3 offset-only matches with 48 after a time scale change.](docs/drift-en.png)](https://damienharry.github.io/bilingual-subtitle-weaver/#drift)
+
+**How to read the two timelines.** The upper timeline is a time window around the selected interval. When there are at least 12 review intervals, the lower strip shows them in the current filter order. It omits silent gaps. Orange marks track A, teal marks B. Drag the handle or use the arrow, Home and End keys. Long lists are grouped into at most 96 columns.
+
+**What the clock check can infer.** It evaluates the original rate and six ratios between 24000/1001, 24 and 25 fps. It always multiplies B timestamps first and adds the offset afterwards. The result describes timing alone. It cannot identify the actual frame rate or verify the translation.
+
+Both tracks need at least 18 distinct starts and 18 distinct ends spanning eight minutes. For each edge type, the smaller set is divided into thirds by position. At least half of each third and 68% of all possible edges must align within 110 ms, with median error at most 65 ms. The rate must improve on the offset-only result and stand out from other candidates. Short clips, repeated timing patterns and different cuts can be inconclusive. Use **Two anchors** for other steady rates.
+
+## Review only the problem clips
+
+In **Lake demo**, set snap to **Off** and leave the offset at `-450 ms`. Filter **Under 300 ms**, choose 250 ms padding per side, then download **Review clips · CSV**. The two short flashes become two review windows totalling **1.080 seconds**.
+
+The CSV has `in_ms,out_ms` columns on the aligned timeline. Adjacent and overlapping padded ranges are merged. Padding stops at zero and at the end of the last subtitle. Padding may include nearby dialogue. The CSV carries timestamps only. SRT, WebVTT and JSON exports still cover the entire result.
+
+## Command line
+
+Use Node.js 22 or 24. No packages are required. Run these commands in the project directory. The default JSON contains timing counts and the applied settings. The two `--auto` options below explicitly request automatic fitting.
+
+```sh
+node weave.cjs examples/watch-en.srt examples/watch-zh.vtt --auto drift
+node weave.cjs examples/lake-en.srt examples/lake-zh.vtt --auto offset --format srt -o merged.srt
+node weave.cjs examples/lake-en.srt examples/lake-zh.vtt --auto offset --format clips --filter short --pad 250 -o flash.csv
+```
+
+If [Cutline Conform](https://github.com/DamienHarry/cutline-conform) is in a sibling folder, run `python ../cutline-conform/conform.py merged.srt flash.csv -o review.srt`. This remaps the subtitles for the corresponding two clips. Cut the recording separately using the same list. Cutline accepts up to 10,000 ranges and 20,000 input cues.
+
+- Set `--scale 24/25 --shift 750` to reproduce the drift example without estimation. Use `--anchors 1,1,24,24` to align the first and last cue starts instead.
+- Use `--snap 80` after the offset to remove both short flashes in the lake example. Use `--format vtt --flip` to put B above A, or `--format timing` for interval times and cue numbers.
+- Run `node weave.cjs --help` for all filters. `-o` creates a new file and refuses to overwrite. Without it, output goes to the terminal. Exit 1 means no clear automatic estimate or no matching clips. Exit 2 means an argument, input or output error.
 
 ## Work with your own files
 
@@ -36,7 +74,7 @@ Drop a UTF-8 subtitle file onto each track, drop both in order, or paste text. L
 | Problem | Setting |
 | --- | --- |
 | B is consistently late | Use a negative offset in milliseconds. A is the reference. |
-| B starts in sync but ends late | Use **Two anchors**. Pick corresponding early and late cue starts by their one-based positions in each input file. |
+| B starts in sync but ends late | Try **Check drift** first. Or use **Two anchors**. Pick corresponding early and late cue starts by their one-based positions in each input file. |
 | Brief one-language flashes | Inspect **Under 300 ms**. Try a small snap tolerance and check that it does not shorten intentional dialogue. |
 | One language splits a line in two | Each interval contains every active cue. Cue numbers do not need to match. |
 | Different cuts of a film | Align separate sections individually. Two anchors handle a constant rate and offset, not insertions or cuts. |
@@ -59,14 +97,22 @@ Every start or end forms a boundary. Intervals are half-open. Silent gaps stay s
 把两份中英文或其他语言的字幕按时间合并。即使两边分句不同，字幕也按实际出现的时段组合。工具不负责翻译或语音识别。
 
 1. [试用在线示例](https://damienharry.github.io/bilingual-subtitle-weaver/)或[下载 ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip)，解压后打开 `index.html`。
-2. 将基准字幕放入 A，待校准字幕放入 B。选择「固定偏移 → 按时间估算偏移」。示例会建议 `-450` 毫秒，确认后才生效。只比较开始和结束时间，在正负 120 秒内搜索。遇到重复节奏、证据不足时请改为手动校准。
-3. 如果偏差逐渐变大，请用「双点校准」。从前后各找一句对应台词，按每个文件中从 1 开始的实际顺序填写序号。示例可用 1、1 和 6、4。
-4. 选择「仅单轨」或「短于 300 ms」检查异常。必要时开启吸附，核对后导出。筛选只改变预览，导出包含所有时段。
+2. 将基准字幕放入 A，待校准字幕放入 B。选择「偏移与校速 → 估算偏移」。示例会建议 `-450` 毫秒，确认后才生效。只比较开始和结束时间，在正负 120 秒内搜索。遇到重复节奏、证据不足时请改为手动校准。
+3. 如果偏差逐渐变大，可先「检测漂移」，也可使用「双点校准」。从前后各找一句对应台词，按每个文件中从 1 开始的实际顺序填写序号。示例可用 1、1 和 6、4。
+4. 选择「仅单轨」或「短于 300 ms」检查异常。必要时开启吸附，核对后导出。筛选会改变预览和复核片段 CSV，字幕导出包含所有时段。
 5. 输出为纯文本。样式和定位信息会丢失，请保留原件。时间轴报告不含台词和文件名。
+
+### 字幕越到后面偏得越多
+
+[试用漂移示例](https://damienharry.github.io/bilingual-subtitle-weaver/#drift)或查看[中文界面](docs/drift-zh.png)。示例中只调偏移能对齐 3 个边界。先将 B 的时间乘以 `24/25`，再加 750 毫秒，就能对齐全部 48 个边界。双语时长占比从 10.3% 变为 100%。选择「应用两项」后，用「开头」「中段」「结尾」复核。下方短条按筛选顺序排布，省略空白时段。
+
+两轨都需至少 18 个不同的开始时间和结束时间，各自跨度至少 8 分钟。工具会比较原速与六种常见时间比例。建议只反映时间匹配程度，不能确定实际帧率或翻译正确性。过短的片段、规律重复的时间和中途剪辑可能没有可靠结果。命令行在明确指定 `--auto drift` 或 `--auto offset` 时才自动应用估算。
+
+回到湖边示例，保留 `-450 ms`，关闭吸附。点「短于 300 ms」，两端各留 250 毫秒，下载「复核片段」。两次短暂闪现合计需要复核 1.080 秒。CSV 只含筛选后的保留区间，重叠或相接的区间会合并。字幕与时间报告仍导出所有区间。[命令行示例](#command-line)演示如何将完整合并字幕交给 Cutline Conform，生成适配这两个片段的字幕。
 
 ## Development
 
-Run `node --test test.cjs` on Node.js 18 or later. The tests read the engine directly from the shipped HTML and compare 300 generated timelines against an independent interval oracle. No npm install is needed.
+Edit [lib/timing.cjs](lib/timing.cjs) for the shared timing code and `index.html` outside the engine block for the interface. Run `node build.cjs`, `node build.cjs --check` and `node --test test.cjs cli.test.cjs`. The tests check both examples, 300 generated timelines, clock changes and 400 randomized clip lists. For optional browser tests, install Python Playwright and run `python browser_test.py` with `TEST_ENGINE` set to `chromium`, `firefox` or `webkit`. Only in-memory pages are served.
 
 For a bug report, include the browser, alignment settings and two short **synthetic** subtitle samples. Do not post private transcripts or copyrighted subtitle files. Include a test for changes to parsing or timing.
 
