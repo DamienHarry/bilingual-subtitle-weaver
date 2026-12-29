@@ -104,6 +104,9 @@ dialog .bar{margin-top:14px}
  .idx{grid-row:1/3}.toolbar{padding:10px}.toolbar h2{font-size:15px}.wrap{width:94%}
  #filter{max-width:145px}#summary{font-size:12px}
 }
+#estimate{margin-top:10px;width:100%;font-size:13px}
+#estimateBox{padding:10px 12px;margin-top:8px;background:#e7f6f1;color:#115752;font-size:13px;border-radius:8px}
+#applyShift{margin-top:7px;max-width:100%;color:#07584e}
 </style>
 </head>
 <body>
@@ -139,6 +142,11 @@ dialog .bar{margin-top:14px}
         <div id="manual" class="control">
           <div class="bar"><label for="shift" data-t="shift"></label><input type="number" min="-359999999" max="359999999" value="0" step="1" id="shift"></div>
           <div class="nudge"><button data-n="-500">−500</button><button data-n="-50">−50</button><button data-n="50">+50</button><button data-n="500">+500</button></div>
+          <button id="estimate" data-t="estimate"></button>
+          <div id="estimateBox" hidden>
+            <p role="status" id="suggestion"></p>
+            <button id="applyShift"></button>
+          </div>
         </div>
         <div id="fitting" hidden>
           <div class="anchor"><span data-t="ordinal"></span><span class="tag a">A</span><span class="tag b">B</span></div>
@@ -295,6 +303,79 @@ function readTrack(input) {
   return {cues, simplified, outOfOrder, format:web ? "VTT" : "SRT"};
 }
 
+// Suggest one constant shift from timestamps only. Never mutate either track.
+// Sample votes to find candidates, then score on all distinct starts and ends.
+function estimateShift(a,b) {
+  const radius=120000, tolerance=110, step=50;
+  const edges=(cues,field)=>[...new Set(cues.map(c=>c[field]))].sort((x,y)=>x-y);
+  const groups=["start","end"].map(k=>[edges(a,k),edges(b,k)]);
+  const possible=groups.reduce((n,[x,y])=>n+Math.min(x.length,y.length),0);
+  if (groups.some(([x,y])=>Math.min(x.length,y.length)<3))return null;
+  const votes=new Map();
+  function lowerBound(list,value) {
+    let lo=0,hi=list.length;
+    while(lo<hi) {
+      const mid=(lo+hi)>>>1;
+      if(list[mid]<value)lo=mid+1;else hi=mid;
+    }
+    return lo;
+  }
+  for(const [left,right] of groups) {
+    const samples=Math.min(280,right.length);
+    for(let k=0;k<samples;k++) {
+      const t=right[Math.floor(k*right.length/samples)];
+      const lo=lowerBound(left,t-radius),hi=lowerBound(left,t+radius+1);
+      const stride=Math.max(1,Math.ceil((hi-lo)/640));
+      for(let i=lo;i<hi;i+=stride) {
+        const bin=Math.round((left[i]-t)/step);
+        votes.set(bin,(votes.get(bin)||0)+1);
+      }
+    }
+  }
+  function score(shift) {
+    const differences=[];
+    let starts=0;
+    for(const [group,[left,right]] of groups.entries()) {
+      let i=0,j=0;
+      while(i<left.length && j<right.length) {
+        const diff=left[i]-right[j], delta=diff-shift;
+        if(delta < -tolerance) {i++;continue;}
+        if(delta > tolerance) {j++;continue;}
+        if(i+1<left.length && Math.abs(left[i+1]-right[j]-shift)<Math.abs(delta)){i++;continue;}
+        if(j+1<right.length && Math.abs(left[i]-right[j+1]-shift)<Math.abs(delta)){j++;continue;}
+        differences.push(diff);
+        if(!group)starts++;
+        i++;j++;
+      }
+    }
+    const hits=differences.length;
+    const weight=differences.reduce((n,d)=>n+1-Math.abs(d-shift)/(2*tolerance),0);
+    return {differences,hits,starts,weight,shift};
+  }
+  const peaks=[...votes].map(([bin,n])=>({
+    shift:bin*step,weight:2*n+(votes.get(bin-1)||0)+(votes.get(bin+1)||0)
+  })).sort((x,y)=>y.weight-x.weight || Math.abs(x.shift)-Math.abs(y.shift));
+  const candidates=[];
+  for(const peak of peaks) {
+    if(candidates.some(p=>Math.abs(p.shift-peak.shift)<tolerance*2))continue;
+    candidates.push(peak);
+    if(candidates.length===24)break;
+  }
+  const ranked=candidates.map(p=>{
+    const coarse=score(p.shift);
+    if(!coarse.hits)return coarse;
+    const diffs=coarse.differences.sort((x,y)=>x-y);
+    return score(diffs[Math.floor(diffs.length/2)]);
+  }).sort((x,y)=>y.weight-x.weight || Math.abs(x.shift)-Math.abs(y.shift));
+  const best=ranked[0];
+  if(!best || best.starts<3 || best.hits-best.starts<3 || best.hits<possible*.6 ||
+      best.weight<possible*.5 || Math.abs(best.shift)>radius)return null;
+  const next=ranked.find(p=>Math.abs(p.shift-best.shift)>=2*tolerance);
+  if(next && next.weight>=best.weight*.86)return null;
+  const errors=best.differences.map(d=>Math.abs(d-best.shift)).sort((x,y)=>x-y);
+  return {offset:best.shift||0,matched:best.hits,possible,medianError:errors[Math.floor(errors.length/2)]};
+}
+
 // Two corresponding cue starts define a positive affine transform B -> A.
 function fitAnchors(a,b,ids) {
   if (ids.length !== 4 || !ids.every(x => Number.isInteger(x) && x > 0)) throw Error("anchors");
@@ -413,6 +494,10 @@ const words={
  title:["Merge bilingual subtitles","合并双语字幕"],desc:["Drop two SRT or WebVTT tracks, align their timing and review the result.","拖入两份 SRT 或 WebVTT 字幕，校准时间轴并预览合并结果。"],
  clear:["Clear","清空"],example:["Load example","载入示例"],sample:["EXAMPLE","示例"],tracks:["Subtitle tracks","字幕轨道"],
  open:["Open","打开"],paste:["Paste","粘贴"],drop:["Drop .srt or .vtt","拖入 .srt 或 .vtt"],pasteTitle:["Paste subtitles","粘贴字幕"],cancel:["Cancel","取消"],load:["Use track","载入字幕"],pasted:["Pasted","已粘贴"],
+ estimate:["Estimate shift from timing","按时间估算偏移"],
+ uncertain:["No clear shift within ±120 s. Check the cues or use two anchors.","在 ±120 秒内没有明显的偏移值，请手动核对或使用双点校准。"],
+ matched:["matched edges within 110 ms","个边界相差不超过 110 ms"],
+ medianError:["median error","中位偏差"],applyShift:["Use","应用"],
  sync:["Align track B","校准轨道 B"],zero:["Reset timing","重置时间"],constant:["Offset","固定偏移"],fit:["Two anchors","双点校准"],
  shift:["Shift B (ms)","B 偏移（毫秒）"],ordinal:["Cue #","字幕序号"],first:["First pair","第一对"],last:["Later pair","第二对"],
  manualHelp:["Negative moves B earlier. A stays fixed.","负数让 B 提前，A 保持不动。"],
@@ -523,6 +608,8 @@ function labels() {
 function run(keep=false) {
   const oldStart=keep ? result?.segments[filtered[chosen]]?.start : null;
   result=null;error("");labels();
+  $("estimate").disabled=!tracks.every(Boolean);
+  $("estimateBox").hidden=true;$("suggestion").textContent="";$("applyShift").onclick=null;$("applyShift").textContent="";
   if(tracks.every(Boolean)) {
     try {
       const [a,b]=tracks.map(track=>track.cues);
@@ -540,12 +627,17 @@ function run(keep=false) {
   }
   $("waiting").hidden=Boolean(result);$("results").hidden=!result;
   for (const id of ["srt","vtt","report","order"])$(id).disabled=!result;
-  if(!result)return;
+  if(!result){
+    filtered=[];chosen=0;
+    for(const id of ["rows","captions","trackA","trackB","filter","summary","timecode","segmentNum","length","scope","from","to"])
+      $(id).replaceChildren();
+    return;
+  }
   const {stats,segments,counts}=result;
   const totals={...stats,all:segments.length,single:stats.onlyA+stats.onlyB};
   const ratio=(100*stats.pairedMs/stats.showMs).toFixed(1)+"%";
   const info=[zh?"双语时长占比 "+ratio:ratio+" of caption time is bilingual"];
-  if(counts.snapped)info.push(zh?"已吸附 "+counts.snapped+" 条 B 字幕":counts.snapped+" B cues snapped");
+  if(counts.snapped)info.push(zh?"已吸附 "+counts.snapped+" 条 B 字幕":counts.snapped+(counts.snapped===1?" B cue snapped":" B cues snapped"));
   if(counts.dropped)info.push(zh?"零点前移除 "+counts.dropped+" 条":counts.dropped+" before zero removed");
   if(counts.trimmed)info.push(zh?"裁剪 "+counts.trimmed+" 条":counts.trimmed+" trimmed at zero");
   if(stats.stack)info.push(zh?"同轨重叠 "+stats.stack+" 段":stats.stack+" same-track overlaps");
@@ -649,6 +741,19 @@ function selectRow(index,scroll=true) {
   $("captions").scrollTop=0;
   drawRail(s);
 }
+$("estimate").onclick=()=>{
+  if(!tracks.every(Boolean))return;
+  const guess=estimateShift(tracks[0].cues,tracks[1].cues);
+  $("estimateBox").hidden=false;
+  $("applyShift").hidden=!guess;
+  if(!guess){$("suggestion").textContent=t("uncertain");return;}
+  $("suggestion").textContent=guess.matched+" / "+guess.possible+" "+t("matched")+
+    " · "+t("medianError")+" "+guess.medianError+" ms";
+  $("applyShift").textContent=t("applyShift")+" "+(guess.offset>0?"+":"")+guess.offset+" ms";
+  $("applyShift").onclick=()=>{
+    $("shift").value=String(guess.offset);fitting=false;run(true);$("shift").focus();
+  };
+};
 $("example").onclick=loadExample;
 $("clear").onclick=()=>{serial++;tracks=[null,null];demo=false;flip=false;defaults(false);run();};
 $("lang").onclick=()=>{zh=!zh;run(true);};

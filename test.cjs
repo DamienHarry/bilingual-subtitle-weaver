@@ -7,8 +7,8 @@ const vm=require("node:vm");
 const page=readFileSync(join(__dirname,"index.html"),"utf8");
 new vm.Script(page.split("<script>")[1].split("</script>")[0]);
 const core=page.split('<script id="engine">')[1].split("</script>")[0];
-const {readTrack,clock,parseTime,fitAnchors,weave,exportTrack,adjustTrack,timingReport,samples} =
-  vm.runInNewContext(core+";({readTrack,clock,parseTime,fitAnchors,weave,exportTrack,adjustTrack,timingReport,samples})");
+const {readTrack,clock,parseTime,fitAnchors,estimateShift,weave,exportTrack,adjustTrack,timingReport,samples} =
+  vm.runInNewContext(core+";({readTrack,clock,parseTime,fitAnchors,estimateShift,weave,exportTrack,adjustTrack,timingReport,samples})");
 const plain = a=>JSON.parse(JSON.stringify(a));
 const make=(...spans)=>spans.map(([start,end,body],i)=>({num:i+1,start,end,body:body||String(i+1)}));
 const a=readTrack(samples[0]).cues, b=readTrack(samples[1]).cues;
@@ -125,5 +125,42 @@ test("seeded interval oracle checks all boundaries in 300 overlapping timelines"
         assert.deepEqual(Array.from(s?.[key]||[],c=>c.num),expected);
       }
     }
+  }
+});
+
+test("timestamp voting recovers the demo split without reading dialogue",()=>{
+  const aTimes=a.map(({start,end})=>({start,end}));
+  const bTimes=b.map(({start,end})=>({start,end}));
+  const out=estimateShift(aTimes,bTimes);
+  assert.equal(out.offset,-450);assert.equal(out.matched,8);assert.equal(out.medianError,0);
+  assert.equal(estimateShift(bTimes,aTimes).offset,450);
+  assert.equal(estimateShift(aTimes.slice(0,2),bTimes),null);
+});
+test("ambiguous periodic timing, sparse overlap and far-away tracks do not suggest a shift",()=>{
+  const loop=Array.from({length:22},(_,i)=>({start:i*2800,end:i*2800+1200}));
+  assert.equal(estimateShift(loop,loop.map(c=>({start:c.start+350,end:c.end+350}))),null);
+  assert.equal(estimateShift(a,b.map(c=>({start:c.start+200000,end:c.end+200000}))),null);
+  assert.equal(estimateShift(a,make([10,100],[2780,3572],[8910,11770],[18260,18532])),null);
+});
+test("100 jittered irregular timelines recover positive and negative shifts and preserve input",()=>{
+  let seed=724;
+  const rand=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n);
+  for(let k=0;k<100;k++){
+    const shift=rand(180000)-90000;
+    let at=125000;
+    const left=Array.from({length:48},()=>{
+      const start=at+rand(1500), end=start+550+rand(2900);
+      at=end+120;
+      return {start,end};
+    });
+    const right=left.filter((_,i)=>i%7!==3).map(c=>({
+      start:c.start-shift+rand(61)-30,end:c.end-shift+rand(61)-30
+    })).reverse();
+    const snapshot=JSON.stringify([left,right]);
+    const hint=estimateShift(left,right);
+    assert.ok(hint, "trial "+k);
+    assert.ok(Math.abs(hint.offset-shift)<=30);
+    assert.equal(hint.matched,2*right.length);
+    assert.equal(JSON.stringify([left,right]),snapshot);
   }
 });

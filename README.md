@@ -2,18 +2,18 @@
 
 **Merge SRT and WebVTT by time, even when two languages split the dialogue differently.** Adjust a late translation, correct linear drift, and see every interval where only one track is visible. Runs entirely in a browser tab.
 
-[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [**Download HTML**](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html) · [Source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/tags/v1.0.0.zip) · [中文说明](#中文说明) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
+[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [v1.0.0 HTML](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html) · [Current source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#中文说明) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
 
 [![After a 450 ms correction and 80 ms snap, cues A3 and A4 share translation B3. A5 remains a sound caption.](example.svg)](https://damienharry.github.io/bilingual-subtitle-weaver/)
 
-**Offline use** — Open the downloaded HTML in a browser. The [v1.0.0 release](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.0.0) includes the license and [SHA-256 checksum](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/SHA256SUMS.txt).
+**Current offline version** — Choose **Save app** in the demo or open `index.html` from the current ZIP. The original v1.0.0 HTML predates shift estimation. The [v1.0.0 release](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.0.0) includes the license and [SHA-256 checksum](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/SHA256SUMS.txt).
 
 ## A one-minute example
 
 Open the demo, or extract the ZIP and open `index.html` in a modern browser. The sample combines six English cues with four Chinese cues.
 
 1. Choose **Reset timing**. The translation starts 450 ms late. The review shows 15 intervals with some single-language fragments.
-2. Set **Shift B** to `-450` ms. This leaves two flashes shorter than 300 ms.
+2. Select **Estimate shift from timing**. All eight distinct edges in the smaller track align within 110 ms. Confirm **Use -450 ms** or enter that value manually. This leaves two flashes shorter than 300 ms.
 3. Set **Snap B edges to A** to `80 ms`. You now have six intervals, including five bilingual intervals and one sound caption. The same Chinese sentence stays visible across two English cues.
 4. Choose **SRT** or **WebVTT**. The download contains all intervals, regardless of the current review filter. **Timing report** exports a separate JSON file without filenames or dialogue.
 
@@ -22,6 +22,12 @@ Open the demo, or extract the ZIP and open `index.html` in a modern browser. The
 | 00:08.500–00:10.900 | Then a heron lifted off | 忽然，一只苍鹭振翅飞过山脊。 |
 | 00:10.900–00:13.400 | and crossed the ridge. | 忽然，一只苍鹭振翅飞过山脊。 |
 | 00:14.000–00:15.600 | [Wind in the reeds] | — |
+
+## Estimate a constant shift
+
+Choose **Offset → Estimate shift from timing**. No change is applied until you confirm it. The estimate uses only cue times, with separate votes for start and end edges within ±120 seconds. It samples candidate offsets, checks them against the complete timelines and refines them with the median matched offset.
+
+At least three starts and three ends must match. Ambiguous or weak candidates produce no suggestion. The percentage of matching edges is relative to the smaller count of distinct edges of each type. The estimate cannot judge whether the words match. Check both ends of the video, especially with repetitive dialogue, title cards, different cuts or drift. Use two anchors if the offset changes over time.
 
 ## Work with your own files
 
@@ -48,12 +54,12 @@ Every start or end forms a boundary. Intervals are half-open. Silent gaps stay s
 
 ## 中文说明
 
-[下载单文件离线版](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html)后，用浏览器直接打开。也可以先用内置示例试用。
+要使用偏移估算，请打开在线示例后选择「离线版」，或从当前 ZIP 打开 `index.html`。也可[下载旧版 v1.0.0](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html)后，用浏览器直接打开。旧版未包含偏移估算。
 
 把两份中英文或其他语言的字幕按时间合并。即使两边分句不同，字幕也按实际出现的时段组合。工具不负责翻译或语音识别。
 
-1. [试用在线示例](https://damienharry.github.io/bilingual-subtitle-weaver/)或[下载 ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/tags/v1.0.0.zip)，解压后打开 `index.html`。
-2. 将基准字幕放入 A，待校准字幕放入 B。B 晚了 450 毫秒时填 `-450`。
+1. [试用在线示例](https://damienharry.github.io/bilingual-subtitle-weaver/)或[下载 ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip)，解压后打开 `index.html`。
+2. 将基准字幕放入 A，待校准字幕放入 B。选择「固定偏移 → 按时间估算偏移」。示例会建议 `-450` 毫秒，确认后才生效。只比较开始和结束时间，在正负 120 秒内搜索。遇到重复节奏、证据不足时请改为手动校准。
 3. 如果偏差逐渐变大，请用「双点校准」。从前后各找一句对应台词，按每个文件中从 1 开始的实际顺序填写序号。示例可用 1、1 和 6、4。
 4. 选择「仅单轨」或「短于 300 ms」检查异常。必要时开启吸附，核对后导出。筛选只改变预览，导出包含所有时段。
 5. 输出为纯文本。样式和定位信息会丢失，请保留原件。时间轴报告不含台词和文件名。
