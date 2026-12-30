@@ -2,11 +2,13 @@
 
 **Merge SRT and WebVTT by time, even when two languages split the dialogue differently.** Check a fixed offset or a playback rate change, then preview the result before applying it. Keep both languages in one file, make an edit list or create Anki cards after resolving ambiguous phrases. Works offline in a browser or with Node.js.
 
-[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [Try the drift demo](https://damienharry.github.io/bilingual-subtitle-weaver/#drift) · [Try Anki cards](https://damienharry.github.io/bilingual-subtitle-weaver/#cards) · [Command line](#command-line) · [Current source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#chinese-guide) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
+[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [**Download HTML · v1.1.0**](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.1.0/bilingual-subtitle-weaver.html) · [Try the drift demo](https://damienharry.github.io/bilingual-subtitle-weaver/#drift) · [Try Anki cards](https://damienharry.github.io/bilingual-subtitle-weaver/#cards) · [Command line](#command-line) · [Current source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#chinese-guide) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
 
 [![After a 450 ms correction and 80 ms snap, cues A3 and A4 share translation B3. A5 remains a sound caption.](example.svg)](https://damienharry.github.io/bilingual-subtitle-weaver/)
 
-**Current offline version** — Choose **Save app** in the demo or open `index.html` from the current ZIP. The original [v1.0.0 HTML](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html) predates timing estimation and study cards. The [v1.0.0 release](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.0.0) includes the license and [SHA-256 checksum](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/SHA256SUMS.txt).
+**Offline use** · Download `bilingual-subtitle-weaver.html` and open it in a modern browser for offset estimation, grouped preview and Anki cards. No installation is required. To use the current source ZIP, extract it and open `index.html`.
+
+[Release notes](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.1.0) · [SHA-256 checksums](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.1.0/SHA256SUMS.txt) · [Earlier versions](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases)
 
 ## A one-minute example
 
@@ -102,7 +104,9 @@ Every start or end forms a boundary. Intervals are half-open. Silent gaps stay s
 
 ## <a name="chinese-guide"></a>中文说明
 
-要使用偏移估算，请打开在线示例后选择「离线版」，或从当前 ZIP 打开 `index.html`。也可[下载旧版 v1.0.0](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html)后，用浏览器直接打开。旧版未包含偏移估算和学习卡片。
+[**下载 v1.1.0 单文件版**](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.1.0/bilingual-subtitle-weaver.html) · [版本说明](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.1.0) · [SHA-256 校验文件](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.1.0/SHA256SUMS.txt)
+
+下载后用现代浏览器直接打开，即可使用时间校准、分组预览与 Anki 制卡。若选择源码 ZIP，请先解压再打开 `index.html`。
 
 把两份中英文或其他语言的字幕按时间合并。即使两边分句不同，字幕也按实际出现的时段组合。工具不负责翻译或语音识别。
 

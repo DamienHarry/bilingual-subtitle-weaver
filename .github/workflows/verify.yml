@@ -10,7 +10,6 @@ on:
       tag:
         description: 'Attach the offline HTML to an existing release (vX.Y.Z)'
         required: true
-        default: v1.0.0
         type: string
 
 permissions:
@@ -74,7 +73,7 @@ jobs:
           file="${GITHUB_REPOSITORY#*/}.html"
           git show "$TESTED_SHA:index.html" > "$file"
           git show "$TESTED_SHA:LICENSE" > LICENSE
-          sha256sum "$file" | tee SHA256SUMS.txt
+          sha256sum "$file" LICENSE | tee SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - name: Attach new files without replacing existing assets
         env:
