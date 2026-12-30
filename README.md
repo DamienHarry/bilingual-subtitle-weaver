@@ -1,12 +1,12 @@
 # Bilingual Subtitle Weaver
 
-**Merge SRT and WebVTT by time, even when two languages split the dialogue differently.** Check a fixed offset or a playback rate change, then preview the result before applying it. Keep both languages in one file and make an edit list for the trouble spots. Works offline in a browser or with Node.js.
+**Merge SRT and WebVTT by time, even when two languages split the dialogue differently.** Check a fixed offset or a playback rate change, then preview the result before applying it. Keep both languages in one file, make an edit list or create Anki cards after resolving ambiguous phrases. Works offline in a browser or with Node.js.
 
-[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [Try the drift demo](https://damienharry.github.io/bilingual-subtitle-weaver/#drift) · [Command line](#command-line) · [Current source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#chinese-guide) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
+[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [Try the drift demo](https://damienharry.github.io/bilingual-subtitle-weaver/#drift) · [Try Anki cards](https://damienharry.github.io/bilingual-subtitle-weaver/#cards) · [Command line](#command-line) · [Current source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#chinese-guide) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
 
 [![After a 450 ms correction and 80 ms snap, cues A3 and A4 share translation B3. A5 remains a sound caption.](example.svg)](https://damienharry.github.io/bilingual-subtitle-weaver/)
 
-**Current offline version** — Choose **Save app** in the demo or open `index.html` from the current ZIP. The original [v1.0.0 HTML](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html) predates shift and rate estimation. The [v1.0.0 release](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.0.0) includes the license and [SHA-256 checksum](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/SHA256SUMS.txt).
+**Current offline version** — Choose **Save app** in the demo or open `index.html` from the current ZIP. The original [v1.0.0 HTML](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html) predates timing estimation and study cards. The [v1.0.0 release](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.0.0) includes the license and [SHA-256 checksum](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/SHA256SUMS.txt).
 
 ## A one-minute example
 
@@ -45,6 +45,14 @@ At least three starts and three ends must match. Ambiguous or weak candidates pr
 
 Both tracks need at least 18 distinct starts and 18 distinct ends spanning eight minutes. For each edge type, the smaller set is divided into thirds by position. At least half of each third and 68% of all possible edges must align within 110 ms, with median error at most 65 ms. The rate must improve on the offset-only result and stand out from other candidates. Short clips, repeated timing patterns and different cuts can be inconclusive. Use **Two anchors** for other steady rates.
 
+## When both tracks match but the words do not
+
+[Try the five-second conversation](https://damienharry.github.io/bilingual-subtitle-weaver/#cards). Both languages cover every instant. Where does “Sure.” belong? Two ways of making cards each score 4,500 ms. Moving a single cut by 1 ms in either direction changes which answer wins.
+
+[![Select A2, compare two possible groupings and lock the reply that makes sense.](docs/cards-en.png)](https://damienharry.github.io/bilingual-subtitle-weaver/#cards)
+
+Choose **A2** and lock **A2+A3/B2** to keep the reply together. Rehearse both sides and export an Anki TSV. You can also save a text-free pairs JSON and [resume the same choices in a browser or CLI](docs/cards.md). For repeated phrases, try [Two thank-yous](https://damienharry.github.io/bilingual-subtitle-weaver/#thanks).
+
 ## Review only the problem clips
 
 In **Lake demo**, set snap to **Off** and leave the offset at `-450 ms`. Filter **Under 300 ms**, choose 250 ms padding per side, then download **Review clips · CSV**. The two short flashes become two review windows totalling **1.080 seconds**.
@@ -59,13 +67,15 @@ Use Node.js 22 or 24. No packages are required. Run these commands in the projec
 node weave.cjs examples/watch-en.srt examples/watch-zh.vtt --auto drift
 node weave.cjs examples/lake-en.srt examples/lake-zh.vtt --auto offset --format srt -o merged.srt
 node weave.cjs examples/lake-en.srt examples/lake-zh.vtt --auto offset --format clips --filter short --pad 250 -o flash.csv
+node weave.cjs examples/bike-en.srt examples/bike-zh.vtt --format cards --keep A2+A3/B2 --check -o choices.json
+node weave.cjs examples/bike-en.srt examples/bike-zh.vtt --format anki --restore choices.json -o study.tsv
 ```
 
 If [Cutline Conform](https://github.com/DamienHarry/cutline-conform) is in a sibling folder, run `python ../cutline-conform/conform.py merged.srt flash.csv -o review.srt`. This remaps the subtitles for the corresponding two clips. Cut the recording separately using the same list. Cutline accepts up to 10,000 ranges and 20,000 input cues.
 
 - Set `--scale 24/25 --shift 750` to reproduce the drift example without estimation. Use `--anchors 1,1,24,24` to align the first and last cue starts instead.
 - Use `--snap 80` after the offset to remove both short flashes in the lake example. Use `--format vtt --flip` to put B above A, or `--format timing` for interval times and cue numbers.
-- Run `node weave.cjs --help` for all filters. `-o` creates a new file and refuses to overwrite. Without it, output goes to the terminal. Exit 1 means no clear automatic estimate or no matching clips. Exit 2 means an argument, input or output error.
+- Run `node weave.cjs --help` for all filters. `-o` creates a new file and refuses to overwrite. Without it, output goes to the terminal. Exit 1 signals a review condition, such as an inconclusive estimate, empty export or unresolved card choice. Exit 2 means an argument, input or output error.
 
 ## Work with your own files
 
@@ -92,7 +102,7 @@ Every start or end forms a boundary. Intervals are half-open. Silent gaps stay s
 
 ## <a name="chinese-guide"></a>中文说明
 
-要使用偏移估算，请打开在线示例后选择「离线版」，或从当前 ZIP 打开 `index.html`。也可[下载旧版 v1.0.0](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html)后，用浏览器直接打开。旧版未包含偏移估算。
+要使用偏移估算，请打开在线示例后选择「离线版」，或从当前 ZIP 打开 `index.html`。也可[下载旧版 v1.0.0](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.0.0/bilingual-subtitle-weaver.html)后，用浏览器直接打开。旧版未包含偏移估算和学习卡片。
 
 把两份中英文或其他语言的字幕按时间合并。即使两边分句不同，字幕也按实际出现的时段组合。工具不负责翻译或语音识别。
 
@@ -101,6 +111,12 @@ Every start or end forms a boundary. Intervals are half-open. Silent gaps stay s
 3. 如果偏差逐渐变大，可先「检测漂移」，也可使用「双点校准」。从前后各找一句对应台词，按每个文件中从 1 开始的实际顺序填写序号。示例可用 1、1 和 6、4。
 4. 选择「仅单轨」或「短于 300 ms」检查异常。必要时开启吸附，核对后导出。筛选会改变预览和复核片段 CSV，字幕导出包含所有时段。
 5. 输出为纯文本。样式和定位信息会丢失，请保留原件。时间轴报告不含台词和文件名。
+
+### 整段都有双语，回答却分错了
+
+[试用借车示例](https://damienharry.github.io/bilingual-subtitle-weaver/#cards-zh)或查看[中文界面](docs/cards-zh.png)。两条字幕的双语覆盖率为 100%，但 “Sure.” 可以分到不同卡片里。中文分界前后移动 1 毫秒，得分领先的方案就会反转。
+
+点「正中」，选择 A2 并锁定 **A2+A3/B2**，试背后可导出 Anki 表格。保存配对 JSON 可以跨设备继续，重新载入时要提供同样的两份字幕和时间校准。详见[学习卡片与进度恢复](docs/cards.md#cn-cards)。
 
 ### 字幕越到后面偏得越多
 
@@ -112,7 +128,16 @@ Every start or end forms a boundary. Intervals are half-open. Silent gaps stay s
 
 ## Development
 
-Edit [lib/timing.cjs](lib/timing.cjs) for the shared timing code and `index.html` outside the engine block for the interface. Run `node build.cjs`, `node build.cjs --check` and `node --test test.cjs cli.test.cjs`. The tests check both examples, 300 generated timelines, clock changes and 400 randomized clip lists. For optional browser tests, install Python Playwright and run `python browser_test.py` with `TEST_ENGINE` set to `chromium`, `firefox` or `webkit`. Only in-memory pages are served.
+Edit [lib/timing.cjs](lib/timing.cjs) for playback and [lib/phrase-matching.cjs](lib/phrase-matching.cjs) for study grouping. The timing interface lives in `index.html` outside the generated blocks. Edit the study pane and scripts in [lib](lib). Run the following from the project root.
+
+```sh
+node build.cjs
+node build.cjs --check
+node --test test.cjs cli.test.cjs cards.test.cjs
+node dev/card_oracle.cjs
+```
+
+The tests cover generated timelines, clock changes, randomized clip lists, exact grouping and resume checks. For optional browser tests, install Python Playwright and run `python browser_test.py` and `python card_browser.py` with `TEST_ENGINE` set to `chromium`, `firefox` or `webkit`. The pages run from memory. See the [card checks](docs/cards.md#reproduce-the-checks) for an optional Anki import test.
 
 For a bug report, include the browser, alignment settings and two short **synthetic** subtitle samples. Do not post private transcripts or copyrighted subtitle files. Include a test for changes to parsing or timing.
 
