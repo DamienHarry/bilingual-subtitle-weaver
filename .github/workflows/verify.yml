@@ -2,9 +2,9 @@ name: Verify and package
 on:
   push:
     branches: [main]
-    paths: [index.html, lib/timing.cjs, build.cjs, weave.cjs, test.cjs, cli.test.cjs, 'examples/**', .github/workflows/verify.yml]
+    paths: [index.html, "lib/**", build.cjs, weave.cjs, test.cjs, cli.test.cjs, cards.test.cjs, dev/card_oracle.cjs, 'examples/**', .github/workflows/verify.yml]
   pull_request:
-    paths: [index.html, lib/timing.cjs, build.cjs, weave.cjs, test.cjs, cli.test.cjs, 'examples/**', .github/workflows/verify.yml]
+    paths: [index.html, "lib/**", build.cjs, weave.cjs, test.cjs, cli.test.cjs, cards.test.cjs, dev/card_oracle.cjs, 'examples/**', .github/workflows/verify.yml]
   workflow_dispatch:
     inputs:
       tag:
@@ -40,8 +40,17 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Check the embedded timing module and run all tests
         run: |
-          node build.cjs --check
-          node --test test.cjs cli.test.cjs
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && ! -f build.cjs ]]; then
+            node --test test.cjs
+          else
+            node build.cjs --check
+            node --test test.cjs cli.test.cjs
+            if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch || -f cards.test.cjs ]]; then
+              node --test cards.test.cjs
+              node dev/card_oracle.cjs
+              node weave.cjs examples/bike-en.srt examples/bike-zh.vtt --format cards --keep A2+A3/B2 --check
+            fi
+          fi
 
   package:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'

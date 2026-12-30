@@ -2,6 +2,7 @@
 "use strict";
 const fs=require("node:fs");
 const core=require("./lib/timing.cjs");
+const cards=require("./lib/cards.cjs");
 
 const help=[
   "Usage: node weave.cjs A.srt B.vtt [options]",
@@ -14,18 +15,30 @@ const help=[
   "--auto offset|drift    Estimate and apply one supported model, or stop",
   "--anchors A1,B1,A2,B2  Fit two matching cue pairs by 1-based file order",
   "--snap MS              Snap B edges to A within 0–500 ms",
-  "--format TYPE          summary, timing, srt, vtt or clips",
-  "--flip                 Put B on top in SRT or VTT",
+  "--format TYPE          summary, timing, srt, vtt, clips, cards or anki",
+  "--flip                 Put B first in SRT, VTT or Anki",
+  "--group N              Cards or Anki. 1–3 cues on the longer side (3)",
+  "--join-gap MS          Max pause inside a card. 0–3000 ms (750)",
+  "--keep IDS             Pin cards or unpaired cues, e.g. A2+A3/B2,A5",
+  "--check                Cards. Exit 1 for a tie or no cards",
+  "--min-lead MS          With --check, require a lead of at least MS",
+  "--stable-only          Anki. Include only groups in every optimal plan",
+  "--label TEXT           Anki. Optional lesson label, up to 80 characters",
   "--filter NAME          Required for clips. "+core.reviewFilters.join(", "),
   "--pad MS               Extend each selected clip by 0–5000 ms per side",
   "-o FILE                Create a new file. Never replace an existing path",
   "--                     Treat all following arguments as paths",
   "",
   "Use one alignment mode. --scale and --shift may be combined.",
-  "Exit 0 for success, 1 for uncertain alignment or empty clips, 2 for errors."
+  "Exit 0 for success, 1 for review or empty results, 2 for errors."
 ].join("\n")+"\n";
 
 const messages={
+  cardLimit:"Study review exceeded its group, size or exact count limit.",
+  cardOption:"Check the grouping options and lesson label.",
+  cardPin:"Unknown or conflicting study choice. Use cue numbers from the cards report.",
+  cardChoice:"Several best groupings tie. Use --keep or request --stable-only explicitly.",
+  cardEmpty:"No matching cards to export. Check the timing and study choices.",
   args:"Check the options and file count. Use --help.",
   conflict:"Choose manual settings, --auto or --anchors.",
   file:"Cannot read an input. Choose a regular subtitle file.",
@@ -55,9 +68,10 @@ function options(args){
     const name=args[i];
     if(!literal&&name==="--"){literal=true;continue;}
     if(literal||!name.startsWith("-")){files.push(name);continue;}
-    check(["--shift","--scale","--auto","--anchors","--snap","--format","--flip","--filter","--pad","-o"].includes(name));
+    check(["--shift","--scale","--auto","--anchors","--snap","--format","--flip","--filter","--pad","-o",
+      "--group","--join-gap","--keep","--stable-only","--label","--check","--min-lead"].includes(name));
     check(!values.has(name));
-    if(name==="--flip"){values.set(name,true);continue;}
+    if(["--flip","--stable-only","--check"].includes(name)){values.set(name,true);continue;}
     const value=args[++i];
     check(value&&!value.startsWith("--")&&value!=="-o");
     values.set(name,value);
@@ -65,14 +79,24 @@ function options(args){
   check(files.length===2);
   const has=name=>values.has(name);
   const format=values.get("--format")??"summary",auto=values.get("--auto");
-  check(["summary","timing","srt","vtt","clips"].includes(format));
-  check(!has("--flip")||format==="srt"||format==="vtt");
+  check(["summary","timing","srt","vtt","clips","cards","anki"].includes(format));
+  const study=format==="cards"||format==="anki";
+  check(!has("--flip")||format==="srt"||format==="vtt"||format==="anki");
+  check(study||!["--group","--join-gap","--keep"].some(has));
+  check(format==="anki"||(!has("--label")&&!has("--stable-only")));
+  check(format==="cards"||!has("--check"));
+  check(has("--check")||!has("--min-lead"));
+  const keep=has("--keep")?values.get("--keep").split(","):[];
+  check(keep.every(id=>/^(?:[AB][1-9][0-9]{0,4}|A[1-9][0-9]{0,4}(?:\+A[1-9][0-9]{0,4}){0,2}\/B[1-9][0-9]{0,4}(?:\+B[1-9][0-9]{0,4}){0,2})$/.test(id)),"cardPin");
   check(format==="clips"?core.reviewFilters.includes(values.get("--filter")):!has("--filter")&&!has("--pad"));
   check(!auto||["offset","drift"].includes(auto));
   check(Number(has("--shift")||has("--scale"))+Number(!!auto)+Number(has("--anchors"))<=1,"conflict");
   const anchors=has("--anchors")?values.get("--anchors").split(",").map(x=>integer(x,1,12000)):null;
   check(!anchors||anchors.length===4,"anchors");
   return {files,format,auto,anchors,flip:has("--flip"),output:values.get("-o"),filter:values.get("--filter"),
+    study:{max:integer(values.get("--group")??"3",1,3),gap:integer(values.get("--join-gap")??"750",0,3000),keep},
+    label:values.get("--label")||"",stableOnly:has("--stable-only"),check:has("--check"),
+    minLead:integer(values.get("--min-lead")??"1",1,359999999),
     scale:core.ratioValue(values.get("--scale")??"1"),offset:integer(values.get("--shift")??"0",-359999999,359999999),
     tolerance:integer(values.get("--snap")??"0",0,500),pad:integer(values.get("--pad")??"0",0,5000)};
 }
@@ -112,6 +136,8 @@ async function render(opts){
   config.tolerance=opts.tolerance;
   const result=core.weave(a,b,config);
   switch(opts.format){
+    case "cards":return cards.json(cards.analyze(result,opts.study));
+    case "anki":return cards.anki(cards.analyze(result,opts.study),opts);
     case "srt":
     case "vtt":return core.exportTrack(result.segments,opts.format,opts.flip);
     case "clips":return core.windowsCSV(core.clipWindows(result.segments,opts.filter,opts.pad).windows);
@@ -124,6 +150,10 @@ async function render(opts){
 async function main(args){
   if(args.length===1&&args[0]==="--help"){process.stdout.write(help);return;}
   const opts=options(args),body=await render(opts);
+  if(opts.check){
+    const r=JSON.parse(body);
+    if(r.ways!=="1"||!r.example.length||(r.margin!==null&&r.margin<opts.minLead))process.exitCode=1;
+  }
   if(!opts.output){process.stdout.write(body);return;}
   try{fs.writeFileSync(opts.output,body,{encoding:"utf8",flag:"wx",mode:0o600});}
   catch{throw Error("output");}
@@ -132,6 +162,6 @@ if(require.main===module)main(process.argv.slice(2)).catch(err=>{
   const code=err.message;
   const text=Object.hasOwn(messages,code)?messages[code]:"Invalid subtitle data. Check cue order, times and text.";
   process.stderr.write("Subtitle Weaver · "+text+"\n");
-  process.exitCode=["uncertain","noClips"].includes(code)?1:2;
+  process.exitCode=["uncertain","noClips","cardChoice","cardEmpty"].includes(code)?1:2;
 });
 module.exports={options,render};
