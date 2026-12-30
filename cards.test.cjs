@@ -222,3 +222,52 @@ test("CLI rejects ambiguous output or invalid pins before writing any file",t=>{
     assert.equal(invoke(pair,more,2),"");
   }
 });
+
+test("a text-free review replays after translation edits, recomputing all scores",()=>{
+  const model=bike(0,{keep:["A2+A3/B2"],gap:610}),review=C.review(model);
+  const [left,right]=C.example();
+  const changed=result([left.replace("Sure.","PRIVATE text"),right]);
+  const tampered={...review,ways:"400",score:3,stable:0,example:[{group:"A3/B1"}],alternatives:["fake"]};
+  const restored=C.restore(changed,JSON.stringify(tampered));
+  assert.equal(C.json(restored),C.json(model));
+  assert.match(C.anki(restored),/PRIVATE text/);
+  assert.doesNotMatch(C.json(restored),/PRIVATE text/);
+  for(const d of [-1,1])fail(()=>C.restore(result(C.example(d)),C.json(model)),"cardMismatch");
+  const raw=result([left,right]);
+  const restore=edit=>C.restore(raw,JSON.stringify({...review,...edit}));
+  for(const invalid of [{format:"next"},{unit:"sec"},{options:{}},{keep:[null]},{timeline:[null,2]},{keep:"A3"}]){
+    fail(()=>restore(invalid),"cardReport");
+  }
+  fail(()=>restore({options:{max:5,gap:0}}),"cardOption");
+  fail(()=>restore({keep:["A1","A1/B1"]}),"cardPin");
+  fail(()=>restore({timeline:[review.timeline[1],review.timeline[0]]}),"cardMismatch");
+  fail(()=>restore({adjusted:{dropped:1}}),"cardMismatch");
+  fail(()=>C.restore(raw,"{"),"cardReport");
+  fail(()=>C.restore(raw,"x".repeat(C.limit+1)),"cardReport");
+});
+test("unpaired times and original cue positions are part of the review check",()=>{
+  const [left,right]=C.repeated();
+  const model=C.analyze(result([left,right]),{keep:["A3"]});
+  const edit=left.replace("15,000","15,001");
+  assert.deepEqual(ids(C.analyze(result([edit,right])).plan),ids(model.plan));
+  fail(()=>C.restore(result([edit,right]),C.json(model)),"cardMismatch");
+  const blocks=left.trim().split("\n\n");
+  [blocks[0],blocks[1]]=[blocks[1],blocks[0]];
+  fail(()=>C.restore(result([blocks.join("\n\n"),right]),C.json(model)),"cardMismatch");
+});
+test("CLI resumes a browser review only on matching adjusted tracks",t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"subtitle-replay-"));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const pathIn=path.join(dir,"saved pairs.json");
+  const model=bike(0,{keep:["A2+A3/B2"],gap:610});
+  fs.writeFileSync(pathIn,C.json(model));
+  const read=["--restore",pathIn];
+  assert.equal(invoke(files("bike"),["--format","cards",...read,"--check"]),C.json(model));
+  assert.equal(invoke(files("bike"),["--format","anki",...read]),C.anki(model));
+  for(const bad of [["--keep","A2"],["--group","2"],["--join-gap","610"],["--shift","1"]])
+    invoke(files("bike"),["--format","cards",...read,...bad],2);
+  invoke(files("bike"),read,2);
+  invoke(files("lake"),["--format","cards",...read],2);
+  fs.writeFileSync(pathIn,"PRIVATE invalid");
+  invoke(files("bike"),["--format","anki",...read],2);
+});

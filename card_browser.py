@@ -111,6 +111,37 @@ def run():
         assert download("#srt").count(b" --> ")==4
         click("#cardJump")
         assert pairs()["keep"]==["A2+A3/B2"]
+        # Exported JSON restores locks only after review. The local
+        # chapter supplies every word. A one millisecond change refuses.
+        saved_review=download("#getGroups")
+        def restore(raw):
+            if not get("#pickReview").is_visible():
+                click("#restoreHelp summary")
+            with p.expect_file_chooser() as chooser:
+                click("#pickReview")
+            chooser.value.set_files(dict(name="choices.json",mimeType="application/json",buffer=raw))
+            expect(get("#restoreNote")).to_be_visible()
+        click("#cardUndo")
+        click("#restoreHelp summary")
+        restore(saved_review)
+        expect(get("#applyReview")).to_be_visible()
+        expect(get("#getAnki")).to_be_disabled()
+        click("#cancelReview")
+        expect(get("#applyReview")).to_be_hidden()
+        click("#laterOne")
+        restore(saved_review)
+        expect(get("#restoreNote")).to_contain_text("不一致")
+        expect(get("#applyReview")).to_be_hidden()
+        click("#equalSplit")
+        restore(b"invalid")
+        expect(get("#restoreNote")).to_contain_text("有效")
+        expect(get("#applyReview")).to_be_hidden()
+        restore(cli("--format","cards","--keep","A2+A3/B2","--join-gap","610"))
+        expect(get("#applyReview")).to_be_visible()
+        click("#applyReview")
+        expect(get("#groupGap")).to_have_value("610")
+        expect(get("#getAnki")).to_be_enabled()
+        assert pairs()["keep"]==["A2+A3/B2"]
         click("#cardFlip")
         expect(get("#frontText")).to_contain_text("六点")
         click("#showAnswer")
@@ -218,7 +249,7 @@ def run():
             assert pairs()["ways"]==str(ways)
         assert not issues,issues
         browser.close()
-    print(engine,"OK · ties, ±1 ms, locks, practice, partial decks, CLI parity, files, privacy and offline routes")
+    print(engine,"OK · ties, ±1 ms, replay, locks, practice, partial decks, CLI parity, files, privacy and offline routes")
 
 
 if __name__=="__main__":

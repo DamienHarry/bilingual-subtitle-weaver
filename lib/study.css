@@ -167,3 +167,7 @@
   #weaverModes button[aria-pressed=true],#casePick button[aria-pressed=true],#divider button[aria-pressed=true],
   #cueRows button[aria-pressed=true]{border:2px solid Highlight}
 }
+
+#restoreHelp .group{margin-top:10px}
+#restoreNote{background:#eff2ff;padding:9px 11px;border-radius:7px;color:#25376b}
+#restoreNote[data-problem=true]{background:#fff0e5;color:#80340d}

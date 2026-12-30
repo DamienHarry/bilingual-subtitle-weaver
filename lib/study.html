@@ -87,6 +87,17 @@
           <button id="getGroups" data-c="json"></button>
         </div>
         <p class="cardHelp" id="saveHint" role="status"></p>
+        <details id="restoreHelp">
+          <summary data-c="resume"></summary>
+          <p data-c="resumeHow"></p>
+          <div class="group">
+            <input id="reviewFile" type="file" accept=".json" hidden>
+            <button id="pickReview" data-c="pickReview"></button>
+            <button class="main" id="applyReview" data-c="applyReview" hidden></button>
+            <button id="cancelReview" data-c="cancelReview" hidden></button>
+          </div>
+          <p id="restoreNote" role="status" hidden></p>
+        </details>
         <details id="ankiHelp">
           <summary data-c="import"></summary>
           <p data-c="howAnki"></p><p data-c="importNote"></p>

@@ -20,6 +20,7 @@ const help=[
   "--group N              Cards or Anki. 1–3 cues on the longer side (3)",
   "--join-gap MS          Max pause inside a card. 0–3000 ms (750)",
   "--keep IDS             Pin cards or unpaired cues, e.g. A2+A3/B2,A5",
+  "--restore FILE         Reuse grouping rules and locks from a pairs JSON",
   "--check                Cards. Exit 1 for a tie or no cards",
   "--min-lead MS          With --check, require a lead of at least MS",
   "--stable-only          Anki. Include only groups in every optimal plan",
@@ -34,6 +35,8 @@ const help=[
 ].join("\n")+"\n";
 
 const messages={
+  cardReport:"Choose a valid Subtitle Weaver pairs JSON.",
+  cardMismatch:"The adjusted cue numbers or times differ. Check the tracks and alignment.",
   cardLimit:"Study review exceeded its group, size or exact count limit.",
   cardOption:"Check the grouping options and lesson label.",
   cardPin:"Unknown or conflicting study choice. Use cue numbers from the cards report.",
@@ -41,9 +44,9 @@ const messages={
   cardEmpty:"No matching cards to export. Check the timing and study choices.",
   args:"Check the options and file count. Use --help.",
   conflict:"Choose manual settings, --auto or --anchors.",
-  file:"Cannot read an input. Choose a regular subtitle file.",
+  file:"Cannot read an input. Choose a regular file.",
   size:"An input or the merged output exceeds its limit.",
-  encoding:"Use UTF-8 SRT or WebVTT files.",
+  encoding:"Use UTF-8 files.",
   output:"Cannot create this output. Use a new writable path.",
   rate:"Use a supported time scale or valid anchor pairs.",
   anchors:"Choose two increasing cue pairs in the input files.",
@@ -69,7 +72,7 @@ function options(args){
     if(!literal&&name==="--"){literal=true;continue;}
     if(literal||!name.startsWith("-")){files.push(name);continue;}
     check(["--shift","--scale","--auto","--anchors","--snap","--format","--flip","--filter","--pad","-o",
-      "--group","--join-gap","--keep","--stable-only","--label","--check","--min-lead"].includes(name));
+      "--group","--join-gap","--keep","--restore","--stable-only","--label","--check","--min-lead"].includes(name));
     check(!values.has(name));
     if(["--flip","--stable-only","--check"].includes(name)){values.set(name,true);continue;}
     const value=args[++i];
@@ -82,7 +85,9 @@ function options(args){
   check(["summary","timing","srt","vtt","clips","cards","anki"].includes(format));
   const study=format==="cards"||format==="anki";
   check(!has("--flip")||format==="srt"||format==="vtt"||format==="anki");
-  check(study||!["--group","--join-gap","--keep"].some(has));
+  const custom=["--group","--join-gap","--keep"].some(has);
+  check(!has("--restore")||(study&&!custom));
+  check(study||!custom);
   check(format==="anki"||(!has("--label")&&!has("--stable-only")));
   check(format==="cards"||!has("--check"));
   check(has("--check")||!has("--min-lead"));
@@ -93,7 +98,7 @@ function options(args){
   check(Number(has("--shift")||has("--scale"))+Number(!!auto)+Number(has("--anchors"))<=1,"conflict");
   const anchors=has("--anchors")?values.get("--anchors").split(",").map(x=>integer(x,1,12000)):null;
   check(!anchors||anchors.length===4,"anchors");
-  return {files,format,auto,anchors,flip:has("--flip"),output:values.get("-o"),filter:values.get("--filter"),
+  return {files,format,auto,anchors,restore:values.get("--restore"),flip:has("--flip"),output:values.get("-o"),filter:values.get("--filter"),
     study:{max:integer(values.get("--group")??"3",1,3),gap:integer(values.get("--join-gap")??"750",0,3000),keep},
     label:values.get("--label")||"",stableOnly:has("--stable-only"),check:has("--check"),
     minLead:integer(values.get("--min-lead")??"1",1,359999999),
@@ -101,13 +106,13 @@ function options(args){
     tolerance:integer(values.get("--snap")??"0",0,500),pad:integer(values.get("--pad")??"0",0,5000)};
 }
 
-function read(file){
+function readText(file,limit){
   let fd,data;
   try{
     fd=fs.openSync(file,fs.constants.O_RDONLY|(fs.constants.O_NONBLOCK||0));
     const st=fs.fstatSync(fd);
     check(st.isFile(),"file");
-    check(st.size<=core.MAX_BYTES,"size");
+    check(st.size<=limit,"size");
     data=Buffer.alloc(st.size);
     for(let offset=0;offset<data.length;){
       const count=fs.readSync(fd,data,offset,data.length-offset,null);
@@ -119,11 +124,11 @@ function read(file){
   let text;
   try{text=new TextDecoder("utf-8",{fatal:true}).decode(data);}
   catch{throw Error("encoding");}
-  return core.readTrack(text).cues;
+  return text;
 }
 
 async function render(opts){
-  const [a,b]=opts.files.map(read);
+  const [a,b]=opts.files.map(file=>core.readTrack(readText(file,core.MAX_BYTES)).cues);
   let config={scale:opts.scale,offset:opts.offset};
   let estimate;
   if(opts.anchors)config=core.fitAnchors(a,b,opts.anchors);
@@ -135,9 +140,11 @@ async function render(opts){
   }
   config.tolerance=opts.tolerance;
   const result=core.weave(a,b,config);
+  if(opts.format==="cards"||opts.format==="anki"){
+    const model=opts.restore?cards.restore(result,readText(opts.restore,cards.limit)):cards.analyze(result,opts.study);
+    return opts.format==="cards"?cards.json(model):cards.anki(model,opts);
+  }
   switch(opts.format){
-    case "cards":return cards.json(cards.analyze(result,opts.study));
-    case "anki":return cards.anki(cards.analyze(result,opts.study),opts);
     case "srt":
     case "vtt":return core.exportTrack(result.segments,opts.format,opts.flip);
     case "clips":return core.windowsCSV(core.clipWindows(result.segments,opts.filter,opts.pad).windows);
