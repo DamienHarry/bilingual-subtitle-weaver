@@ -65,6 +65,8 @@ Keep your original labeled TSV. Compare it against the correction and an Anki De
 
 For [counts only](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/updates.cjs), run `node updates.cjs original.tsv corrected.tsv notes.txt`. The standalone command prints no dialogue, note identifiers or filenames.
 
+**Same counts, same note?** [Recreate a note without changing the words](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#identity). Both exports show one to review, one on hold and one up to date. The original note has gone. In a temporary Anki collection, importing the old correction in this situation created a fourth note. [Try the counts-only check](docs/updates.md#same-counts-same-note) with `node updates.cjs --demo`.
+
 ## Review only the problem clips
 
 In **Lake demo**, set snap to **Off** and leave the offset at `-450 ms`. Filter **Under 300 ms**, choose 250 ms padding per side, then download **Review clips · CSV**. The two short flashes become two review windows totalling **1.080 seconds**.
@@ -137,6 +139,8 @@ Every start or end forms a boundary. Intervals are half-open. Silent gaps stay s
 [体验两个“谢谢”](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#zh) · [下载修订工具](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/updates.html) · [中文步骤与截图](docs/updates.md#chinese-updates)
 
 改了卡片正面再直接导入，可能多出一条笔记。先备份，依次选择最初带课程标签的表格、修订版和带 HTML 与 GUID 的 Anki 纯文本笔记。第 13 秒的 “Thanks!” 可以修正，第 17 秒有个人批注的卡片保持原样。重新导出笔记核对后，再立即导入原集合。过期文件可能覆盖修改或重建已删除的笔记。需要继续修订时，还可以核实导入结果，保存下次比对用的原版。
+
+[统计没变，为什么还要暂停？](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#identity-zh) 第 13 秒的笔记删掉重建后，两次统计都是 1 / 1 / 1，但标识不同。临时集合中导入旧文件会多出第 4 条笔记。试试 `node updates.cjs --demo`，查看[两次导出的核对方法](docs/updates.md#chinese-updates)。
 
 ### 字幕越到后面偏得越多
 

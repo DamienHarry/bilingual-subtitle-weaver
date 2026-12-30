@@ -57,6 +57,48 @@ def run(folder):
     finally:
         control.close()
 
+    # Simulate a note being deleted and recreated with the same two fields.
+    # Work only on these invented notes in a new temporary collection.
+    identity = Collection(str(folder / "identity.anki2"))
+    try:
+        sample = import_text(identity, original)
+        by_cue = {identity.get_note(e.id.nid).fields[0].split(" · ")[1]: e.id.nid for e in sample.new}
+        other = identity.get_note(by_cue["A4"])
+        other.fields[1] += " (my note)"
+        identity.update_note(other)
+        first = export_notes(identity, folder, "identity-first.txt")
+        previous = identity.get_note(by_cue["A2"])
+        old_guid = previous.guid
+        replacement = identity.new_note(previous.note_type())
+        replacement.fields[:] = previous.fields
+        deck = previous.cards()[0].did
+        identity.remove_notes([previous.id])
+        identity.add_note(replacement, deck)
+        assert old_guid != replacement.guid and replacement.fields == previous.fields
+        final = export_notes(identity, folder, "identity-fresh.txt")
+        check = subprocess.run(["node", ROOT / "updates.cjs", "--recheck", original, revised, first, final],
+                               capture_output=True)
+        assert check.returncode == 1, check.stderr
+        report = json.loads(check.stdout)
+        assert report["initial"] == report["latest"] == {"review": 1, "held": 1, "settled": 1}
+        assert report["reasons"]["differentId"] == report["changed"] == 1
+        assert old_guid.encode() not in check.stdout and replacement.guid.encode() not in check.stdout
+        assert identity.note_count() == identity.card_count() == 3
+        # Reproduce the risk on the throwaway fixture only.
+        stale = folder / "fixture-only.txt"
+        stale.write_bytes(node("""
+          const {compare} = require('./updates.cjs');
+          const [a,b,c,d] = process.argv.slice(1).map(p => require('node:fs').readFileSync(p, 'utf8'));
+          const plan = compare(a,b,c);
+          require('node:assert/strict').throws(() => plan.prepare(['A2/B3'],d), /stale/);
+          process.stdout.write(plan.patch(['A2/B3'],c));
+        """, original, revised, first, final))
+        control_result = import_text(identity, stale)
+        assert len(control_result.new) == 1 and identity.note_count() == 4
+        print("Same 1 / 1 / 1 totals, one replacement. Old file added a fourth note. Fresh check blocked it.")
+    finally:
+        identity.close()
+
     col = Collection(str(folder / "guided.anki2"))
     try:
         first = import_text(col, original)

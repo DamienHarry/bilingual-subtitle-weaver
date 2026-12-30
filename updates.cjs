@@ -194,6 +194,29 @@ const CardUpdates = (() => {
     return Object.freeze({ front: side(item.front), back: side(item.back) });
   }
 
+  function categoryFor(state) {
+    if (state === "review") return "review";
+    return state === "same" || state === "applied" ? "settled" : "held";
+  }
+
+  // Compare the original review candidates, even when another note with the
+  // same visible text takes one's place. Never return the old or new GUIDs.
+  function inspect(entries, latest) {
+    const reasons = { differentId: 0, applied: 0, edited: 0, absent: 0, multiple: 0 };
+    let stable = 0;
+    for (const { before, after, id } of entries) {
+      const found = lookup(before, after, latest);
+      if (found.id && found.id !== id) reasons.differentId++;
+      else if (found.state === "review") stable++;
+      else {
+        check(Object.hasOwn(reasons, found.state), "selection");
+        reasons[found.state]++;
+      }
+    }
+    const changed = entries.length - stable;
+    return Object.freeze({ checked: entries.length, stable, changed, reasons: Object.freeze(reasons) });
+  }
+
   function compare(previous, corrected, current, { demo = false } = {}) {
     const a = snapshot(previous), b = snapshot(corrected);
     check(a.label === b.label && a.side === b.side, "lesson");
@@ -207,12 +230,24 @@ const CardUpdates = (() => {
     for (const key of new Set([...a.byKey.keys(), ...b.byKey.keys()])) {
       const before = a.byKey.get(key), after = b.byKey.get(key);
       const { state, change, id } = lookup(before, after, live);
-      const category = state === "review" ? "review" :
-        state === "same" || state === "applied" ? "settled" : "held";
+      const category = categoryFor(state);
       if (state === "review") candidates.set(key, { before, after, id });
       totals[category]++;
       counts[state]++;
       rows.push(Object.freeze({ key, state, change, category, before: preview(before), after: preview(after) }));
+    }
+
+    // Whole-lesson totals and stable candidates answer different questions.
+    // A switch in either direction can leave all three totals unchanged.
+    function recheck(fresh) {
+      const latest = index(fresh, a.label);
+      const current = { review: 0, held: 0, settled: 0 };
+      for (const { key } of rows) {
+        const state = lookup(a.byKey.get(key), b.byKey.get(key), latest).state;
+        current[categoryFor(state)]++;
+      }
+      return Object.freeze({ initial: totals, latest: Object.freeze(current),
+        ...inspect([...candidates.values()], latest) });
     }
 
     // The second snapshot is checked again by contents AND identifier.
@@ -220,15 +255,18 @@ const CardUpdates = (() => {
     function prepare(selected, fresh) {
       check(!demo, "demo");
       check(Array.isArray(selected) && selected.length > 0 && selected.length <= candidates.size &&
-        new Set(selected).size === selected.length && selected.every(k => candidates.has(k)), "selection");
+        new Set(selected).size === selected.length && [...selected].every(k => candidates.has(k)), "selection");
       const latest = index(fresh, a.label);
+      const summary = inspect(selected.map(key => candidates.get(key)), latest);
+      if (summary.changed) {
+        const error = new Error("stale");
+        error.summary = summary;
+        throw error;
+      }
       const lines = [], changes = new Map();
       for (const key of selected) {
         const entry = candidates.get(key);
-        check(entry, "selection");
-        const { before, after, id } = entry;
-        const match = lookup(before, after, latest);
-        check(match.state === "review" && match.id === id, "stale");
+        const { after, id } = entry;
         lines.push('"' + id + '"\t' + after.line);
         changes.set(key, entry);
       }
@@ -250,7 +288,7 @@ const CardUpdates = (() => {
       return Object.freeze({ text: result, verify });
     }
     return Object.freeze({ label: a.label, rows: Object.freeze(rows), counts: Object.freeze(counts),
-      totals: Object.freeze(totals), prepare, patch: (selected, fresh) => prepare(selected, fresh).text });
+      totals: Object.freeze(totals), recheck, prepare, patch: (selected, fresh) => prepare(selected, fresh).text });
   }
 
   return Object.freeze({ compare, decode, maxBytes });
@@ -260,26 +298,41 @@ const CardUpdates = (() => {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = CardUpdates;
   if (require.main === module) {
+    // CLI fixture from build-updates.cjs
+    const example = ["#separator:Tab\n#html:true\n#columns:Front\tBack\n<span>I fixed the bell.</span><br><small>Bike shop · A1 · 00:00:10.000</small>\t<span>车铃<br>我修好了。</span><br><small>Bike shop · B1 + B2 · 00:00:10.000</small>\n<span>Thanks!</span><br><small>Bike shop · A2 · 00:00:13.000</small>\t<span>谢谢！</span><br><small>Bike shop · B3 · 00:00:13.000</small>\n<span>Thanks!</span><br><small>Bike shop · A4 · 00:00:17.000</small>\t<span>多谢！</span><br><small>Bike shop · B4 · 00:00:17.000</small>\n","#separator:Tab\n#html:true\n#columns:Front\tBack\n<span>I fixed the bell.</span><br><small>Bike shop · A1 · 00:00:10.000</small>\t<span>车铃<br>我修好了。</span><br><small>Bike shop · B1 + B2 · 00:00:10.000</small>\n<span>Thank you!</span><br><small>Bike shop · A2 · 00:00:13.000</small>\t<span>谢谢！</span><br><small>Bike shop · B3 · 00:00:13.000</small>\n<span>Thanks!</span><br><small>Bike shop · A4 · 00:00:17.000</small>\t<span>太感谢了！</span><br><small>Bike shop · B4 · 00:00:17.000</small>\n","#separator:tab\n#html:true\n#guid column:1\nsample0\t<span>I fixed the bell.</span><br><small>Bike shop · A1 · 00:00:10.000</small>\t<span>车铃<br>我修好了。</span><br><small>Bike shop · B1 + B2 · 00:00:10.000</small>\nsample1\t<span>Thanks!</span><br><small>Bike shop · A2 · 00:00:13.000</small>\t<span>谢谢！</span><br><small>Bike shop · B3 · 00:00:13.000</small>\nsample2\t<span>Thanks!</span><br><small>Bike shop · A4 · 00:00:17.000</small>\t<span>多谢！ (my note)</span><br><small>Bike shop · B4 · 00:00:17.000</small>\n","#separator:tab\n#html:true\n#guid column:1\nsample0\t<span>I fixed the bell.</span><br><small>Bike shop · A1 · 00:00:10.000</small>\t<span>车铃<br>我修好了。</span><br><small>Bike shop · B1 + B2 · 00:00:10.000</small>\nnew13\t<span>Thanks!</span><br><small>Bike shop · A2 · 00:00:13.000</small>\t<span>谢谢！</span><br><small>Bike shop · B3 · 00:00:13.000</small>\nsample2\t<span>Thanks!</span><br><small>Bike shop · A4 · 00:00:17.000</small>\t<span>多谢！ (my note)</span><br><small>Bike shop · B4 · 00:00:17.000</small>\n"];
     const args = process.argv.slice(2);
+    const trial = args.length === 1 && args[0] === "--demo";
+    const again = args.length === 5 && args[0] === "--recheck";
     if (args.length === 1 && ["-h", "--help"].includes(args[0])) {
-      console.log("Usage: node updates.cjs previous.txt corrected.txt anki-notes.txt\n" +
-        "Print counts only. Review individual changes and check a fresh notes export in updates.html.");
-    } else if (args.length !== 3) {
-      console.error("Expected three files. See node updates.cjs --help.");
+      console.log("Usage: node updates.cjs previous.tsv corrected.tsv notes.txt\n" +
+        "       node updates.cjs --recheck previous.tsv corrected.tsv notes.txt fresh.txt\n" +
+        "       node updates.cjs --demo\n" +
+        "Print counts only. --recheck exits 1 if a previously reviewable note no longer matches.\n" +
+        "Review individual changes and check a fresh notes export in updates.html.");
+    } else if (!again && !trial && (args.length !== 3 || args[0].startsWith("--"))) {
+      console.error("Expected three files or --recheck and four files. See node updates.cjs --help.");
       process.exitCode = 2;
     } else {
       const fs = require("node:fs");
       let stage = 0;
       try {
-        const inputs = args.map(file => {
+        const inputs = trial ? example : (again ? args.slice(1) : args).map(file => {
           stage++;
           const stat = fs.statSync(file);
           if (!stat.isFile() || stat.size > CardUpdates.maxBytes) throw Error("size");
           return CardUpdates.decode(fs.readFileSync(file));
         });
         stage = 0;
-        const { counts, totals } = CardUpdates.compare(...inputs);
-        console.log(JSON.stringify({ format: "weaver/update-counts-1", totals, counts }, null, 2));
+        const [a, b, current, fresh] = inputs;
+        const plan = CardUpdates.compare(a, b, current, { demo: trial });
+        if (again || trial) {
+          const results = plan.recheck(fresh);
+          console.log(JSON.stringify({ format: "weaver/recheck-1", demo: trial, ...results }, null, 2));
+          if (again && results.changed) process.exitCode = 1;
+        } else {
+          const { totals, counts } = plan;
+          console.log(JSON.stringify({ format: "weaver/update-counts-1", totals, counts }, null, 2));
+        }
       } catch (error) {
         const known = ["size", "utf8", "weaver", "lesson", "repeated", "anki", "identifier"];
         console.error("Cannot compare" + (stage ? " input " + stage : "") + " (" +

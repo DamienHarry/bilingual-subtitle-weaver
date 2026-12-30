@@ -16,6 +16,16 @@ function example() {
   return [before, after, "#separator:tab\n#html:true\n#guid column:1\n" + live.join("\n") + "\n"];
 }
 
+function cli() {
+  const data = example();
+  const replacement = data[2].replace("sample1\t", "new13\t");
+  if (data[2] === replacement) throw Error("Missing 13-second note");
+  const body = read("updates.cjs");
+  const marker = /^(    \/\/ CLI fixture from build-updates\.cjs\n    const example = ).*;$/m;
+  if (!marker.test(body)) throw Error("Missing CLI fixture marker");
+  return body.replace(marker, (_, prefix) => prefix + JSON.stringify([...data, replacement]) + ";");
+}
+
 function build() {
   const marker = "<!-- Embedded app -->";
   const template = read("lib/updates-view.html");
@@ -29,8 +39,10 @@ function build() {
 
 if (require.main === module) {
   if (process.argv.includes("--check")) {
+    if (read("updates.cjs") !== cli()) throw Error("Refresh the CLI example with node build-updates.cjs");
     if (read("updates.html") !== build()) throw Error("Run node build-updates.cjs first");
   } else {
+    fs.writeFileSync(path.join(__dirname, "updates.cjs"), cli());
     fs.writeFileSync(path.join(__dirname, "updates.html"), build());
   }
 }

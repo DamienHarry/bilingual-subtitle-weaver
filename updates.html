@@ -50,6 +50,22 @@ button.primary:hover:not(:disabled){background:#203b98;color:white}
 .choices{gap:6px}
 .note{display:flex;gap:14px;align-items:center;padding:13px 18px;color:var(--ink);border-left:4px solid var(--teal);border-radius:3px 12px 12px 3px}
 .note span:first-child{font:700 14px/1.5 var(--mono);color:var(--teal);white-space:nowrap}
+#trial{margin-top:12px}
+#trial>summary{font-size:15px}
+#trial[open] summary{padding-bottom:15px}
+#trial .decisions{display:flex;flex-wrap:wrap;gap:7px}
+#trial .demoGrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:stretch;gap:16px;margin-top:15px}
+#trial table{width:100%;text-align:center;border-spacing:0;table-layout:fixed;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums}
+#trial th,#trial td{overflow-wrap:anywhere;border-bottom:1px solid var(--line);padding:8px 3px}
+#trial th{font-weight:600;color:var(--muted)}
+#trial th:first-child{text-align:left}
+#trial td{font-size:20px;font-weight:650}
+#trial #verdict{display:grid;align-content:center;gap:5px;border-radius:11px;padding:14px 18px;background:var(--amber);color:var(--rust)}
+#trial #verdict[data-stable=true]{background:var(--mint);color:var(--teal)}
+#trialPrompt{font-size:13px;margin-top:14px}
+#verdict strong{font-size:17px}
+#verdict p{font-size:14px;color:inherit}
+@media(max-width:740px){#trial .demoGrid{grid-template-columns:minmax(0,1fr)}#trial table{font-size:13px}#trial #verdict{padding:12px}#trial .decisions button{flex:auto}}
 .area{display:grid;grid-template-columns:minmax(0,1fr) 310px;align-items:start;gap:19px;margin:20px 0}
 aside{display:grid;gap:14px;min-width:0}
 aside p,aside li{font-size:14px;margin-top:9px}
@@ -148,6 +164,30 @@ footer{font-size:13px;padding:14px 0 32px;color:var(--muted)}
     <span>13s / 17s</span>
     <span data-zh="两次都说了 “Thanks!”。第 13 秒的正面可以修正。第 17 秒的背面有个人笔记，先保留原样。">Two cards say “Thanks!” Correct the first at 13 seconds. The second at 17 seconds has a personal edit, so it stays untouched.</span>
   </div>
+  <details class="panel" id="trial">
+    <summary data-zh="卡片总数没变，还是原来那条笔记吗？">Same counts, same note?</summary>
+    <div class="decisions" role="group" aria-labelledby="trialPrompt">
+      <button data-case="different" aria-pressed="true" data-zh="删掉再新建">Recreate the note</button>
+      <button data-case="edit" aria-pressed="false" data-zh="自己加批注">Add a personal edit</button>
+      <button data-case="done" aria-pressed="false" data-zh="已经修订">Apply the correction</button>
+      <button data-case="same" aria-pressed="false" data-zh="仅调换顺序">Reorder the export</button>
+    </div>
+    <div class="demoGrid">
+      <table aria-labelledby="trialPrompt">
+        <thead><tr>
+          <th scope="col" data-zh="导出">Export</th>
+          <th scope="col" data-zh="待审核">To review</th>
+          <th scope="col" data-zh="保留原样">On hold</th>
+          <th scope="col" data-zh="无需更改">Up to date</th>
+        </tr></thead>
+        <tbody id="trialCounts"></tbody>
+      </table>
+      <div id="verdict" role="status" aria-atomic="true">
+        <strong></strong><p></p>
+      </div>
+    </div>
+    <p id="trialPrompt" data-zh="仅模拟第 13 秒那条笔记。下方列表保留最初的导出，示例不会生成导入文件。">Try a change to the note at 13 seconds. The list below keeps the first export. This example cannot create an import.</p>
+  </details>
   <section id="files" class="panel" hidden>
     <div class="line">
       <h2 data-zh="比对三份导出文件">Compare three exports</h2>
@@ -431,6 +471,29 @@ const CardUpdates = (() => {
     return Object.freeze({ front: side(item.front), back: side(item.back) });
   }
 
+  function categoryFor(state) {
+    if (state === "review") return "review";
+    return state === "same" || state === "applied" ? "settled" : "held";
+  }
+
+  // Compare the original review candidates, even when another note with the
+  // same visible text takes one's place. Never return the old or new GUIDs.
+  function inspect(entries, latest) {
+    const reasons = { differentId: 0, applied: 0, edited: 0, absent: 0, multiple: 0 };
+    let stable = 0;
+    for (const { before, after, id } of entries) {
+      const found = lookup(before, after, latest);
+      if (found.id && found.id !== id) reasons.differentId++;
+      else if (found.state === "review") stable++;
+      else {
+        check(Object.hasOwn(reasons, found.state), "selection");
+        reasons[found.state]++;
+      }
+    }
+    const changed = entries.length - stable;
+    return Object.freeze({ checked: entries.length, stable, changed, reasons: Object.freeze(reasons) });
+  }
+
   function compare(previous, corrected, current, { demo = false } = {}) {
     const a = snapshot(previous), b = snapshot(corrected);
     check(a.label === b.label && a.side === b.side, "lesson");
@@ -444,12 +507,24 @@ const CardUpdates = (() => {
     for (const key of new Set([...a.byKey.keys(), ...b.byKey.keys()])) {
       const before = a.byKey.get(key), after = b.byKey.get(key);
       const { state, change, id } = lookup(before, after, live);
-      const category = state === "review" ? "review" :
-        state === "same" || state === "applied" ? "settled" : "held";
+      const category = categoryFor(state);
       if (state === "review") candidates.set(key, { before, after, id });
       totals[category]++;
       counts[state]++;
       rows.push(Object.freeze({ key, state, change, category, before: preview(before), after: preview(after) }));
+    }
+
+    // Whole-lesson totals and stable candidates answer different questions.
+    // A switch in either direction can leave all three totals unchanged.
+    function recheck(fresh) {
+      const latest = index(fresh, a.label);
+      const current = { review: 0, held: 0, settled: 0 };
+      for (const { key } of rows) {
+        const state = lookup(a.byKey.get(key), b.byKey.get(key), latest).state;
+        current[categoryFor(state)]++;
+      }
+      return Object.freeze({ initial: totals, latest: Object.freeze(current),
+        ...inspect([...candidates.values()], latest) });
     }
 
     // The second snapshot is checked again by contents AND identifier.
@@ -457,15 +532,18 @@ const CardUpdates = (() => {
     function prepare(selected, fresh) {
       check(!demo, "demo");
       check(Array.isArray(selected) && selected.length > 0 && selected.length <= candidates.size &&
-        new Set(selected).size === selected.length && selected.every(k => candidates.has(k)), "selection");
+        new Set(selected).size === selected.length && [...selected].every(k => candidates.has(k)), "selection");
       const latest = index(fresh, a.label);
+      const summary = inspect(selected.map(key => candidates.get(key)), latest);
+      if (summary.changed) {
+        const error = new Error("stale");
+        error.summary = summary;
+        throw error;
+      }
       const lines = [], changes = new Map();
       for (const key of selected) {
         const entry = candidates.get(key);
-        check(entry, "selection");
-        const { before, after, id } = entry;
-        const match = lookup(before, after, latest);
-        check(match.state === "review" && match.id === id, "stale");
+        const { after, id } = entry;
         lines.push('"' + id + '"\t' + after.line);
         changes.set(key, entry);
       }
@@ -487,7 +565,7 @@ const CardUpdates = (() => {
       return Object.freeze({ text: result, verify });
     }
     return Object.freeze({ label: a.label, rows: Object.freeze(rows), counts: Object.freeze(counts),
-      totals: Object.freeze(totals), prepare, patch: (selected, fresh) => prepare(selected, fresh).text });
+      totals: Object.freeze(totals), recheck, prepare, patch: (selected, fresh) => prepare(selected, fresh).text });
   }
 
   return Object.freeze({ compare, decode, maxBytes });
@@ -499,7 +577,9 @@ const example = ["#separator:Tab\n#html:true\n#columns:Front\tBack\n\u003cspan>I
 (() => {
   const $ = id => document.getElementById(id);
   const translated = Array.from(document.querySelectorAll("[data-zh]"), el => [el, el.textContent]);
-  let zh = location.hash === "#zh";
+  const identityDemo = ["#identity", "#identity-zh"].includes(location.hash);
+  let zh = location.hash === "#zh" || location.hash === "#identity-zh";
+  let action = "different", stopped = null;
   const t = (en, cn) => zh ? cn : en;
   let demo = true, plan = null, filter = "all", page = 0;
   let generation = 0, busy = false, message = "", saved = 0;
@@ -666,9 +746,61 @@ const example = ["#separator:Tab\n#html:true\n#columns:Front\tBack\n\u003cspan>I
     file: ["Could not read these files or prepare the download. Select the files again.", "无法读取文件或准备下载，请重新选择文件。"]
   };
 
+  function practice() {
+    $("trial").hidden = !demo;
+    if (!demo || !plan || !$("trial").open) return;
+    const notes = example[2];
+    const lines = notes.trimEnd().split("\n");
+    const options = {
+      different: notes.replace("sample1\t", "new13\t"),
+      edit: notes.replace("Thanks!", "Thanks! (class)"),
+      done: notes.replace("Thanks!", "Thank you!"),
+      same: [...lines.slice(0, 3), ...lines.slice(3).reverse()].join("\n") + "\n",
+    };
+    const report = plan.recheck(options[action]);
+    const table = $("trialCounts");
+    table.replaceChildren();
+    for (const key of ["initial", "latest"]) {
+      const row = node("tr");
+      const label = node("th", "", key === "initial" ? t("First", "最初") : t("Fresh", "最新"));
+      label.scope = "row";
+      row.append(label);
+      for (const field of ["review", "held", "settled"]) row.append(node("td", "", String(report[key][field])));
+      table.append(row);
+    }
+    for (const button of $("trial").querySelectorAll("[data-case]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.case === action));
+    }
+    const verdict = $("verdict");
+    verdict.dataset.stable = String(report.stable === 1);
+    verdict.querySelector("strong").textContent = report.stable ?
+      t("Same note, same text", "原笔记、原内容") : t("Stop before importing", "暂停导入");
+    verdict.querySelector("p").textContent = report.reasons.differentId ?
+      t("Both exports read 1 / 1 / 1. The words match, but the new note has a different ID. An old update could recreate the deleted note.",
+        "两次统计都是 1 / 1 / 1。内容一样，新笔记的标识却变了。旧的更新文件可能把删掉的笔记重新建出来。") :
+      report.reasons.edited ? t("The text changed after review. Check the edit in Anki before deciding what to keep.",
+        "审阅后笔记又有修改。请先在 Anki 中核对，决定保留哪些内容。") :
+      report.reasons.applied ? t("The same note already contains the correction. Compare again to avoid a redundant update.",
+        "原笔记已经应用了这次修订。请重新比对，避免重复更新。") :
+      t("File order changed. The note still has the same ID and contents. Check the correction itself before approving it.",
+        "文件顺序变了，笔记的标识和内容都没变。确认修订本身无误后再决定是否更新。");
+  }
+
+  function stoppedSummary() {
+    if (!stopped) return "";
+    const titles = {
+      differentId: t("Different ID", "标识不同"), edited: t("Text changed", "内容有修改"),
+      absent: t("No match", "找不到笔记"), multiple: t("Ambiguous", "对应多条笔记"),
+      applied: t("Already corrected", "已完成修订")
+    };
+    return " " + Object.entries(titles).filter(([k]) => stopped.reasons[k])
+      .map(([k, title]) => title + " " + stopped.reasons[k]).join(" · ");
+  }
+
   function refresh() {
     $("files").hidden = demo;
     $("story").hidden = !demo;
+    $("trial").hidden = !demo;
     $("demo").setAttribute("aria-pressed", String(demo));
     $("mine").setAttribute("aria-pressed", String(!demo));
     for (const [i, button] of picks.entries()) {
@@ -678,7 +810,7 @@ const example = ["#separator:Tab\n#html:true\n#columns:Front\tBack\n\u003cspan>I
         t("Choose a file", "选择文件");
     }
     $("compare").disabled = busy || picks.some((_, i) => !source(i).files.length);
-    $("error").textContent = message ? t(...errors[message]) : "";
+    $("error").textContent = message ? t(...errors[message]) + stoppedSummary() : "";
     $("status").textContent = busy ? t("Checking files…", "正在核对文件…") :
       saved && !verified && !message ? t("Prepared " + saved + " update(s). Check the mappings and import into the same collection now.",
         "已准备 " + saved + " 条修订，请检查字段映射并立即导入原集合。") : "";
@@ -706,12 +838,16 @@ const example = ["#separator:Tab\n#html:true\n#columns:Front\tBack\n\u003cspan>I
     $("lang").textContent = t("中文", "English");
     $("lang").lang = t("zh", "en");
     for (const [el, en] of translated) el.textContent = t(en, el.dataset.zh);
+    practice();
     refresh();
     render();
   }
 
   function reset(clearFiles) {
     ++generation;
+    stopped = null;
+    action = "different";
+    $("trial").open = false;
     busy = false;
     plan = null;
     saved = 0;
@@ -753,6 +889,7 @@ const example = ["#separator:Tab\n#html:true\n#columns:Front\tBack\n\u003cspan>I
     if (!fresh) reset(false);
     const turn = ++generation;
     busy = true;
+    stopped = null;
     saved = 0;
     message = "";
     refresh();
@@ -781,6 +918,7 @@ const example = ["#separator:Tab\n#html:true\n#columns:Front\tBack\n\u003cspan>I
       if (turn !== generation) return;
       message = Object.hasOwn(errors, e.message) ? e.message : "file";
       if (message === "stale") {
+        stopped = e.summary;
         plan = null;
         selected.clear();
         source(2).value = "";
@@ -844,10 +982,15 @@ const example = ["#separator:Tab\n#html:true\n#columns:Front\tBack\n\u003cspan>I
   $("clear").onclick = () => { reset(true); $("old").focus(); };
   $("mine").onclick = () => { if (demo) { demo = false; reset(true); } };
   $("demo").onclick = () => { if (!demo) { demo = true; reset(true); } };
+  $("trial").ontoggle = practice;
+  for (const button of $("trial").querySelectorAll("[data-case]")) {
+    button.onclick = () => { action = button.dataset.case; practice(); };
+  }
   $("lang").onclick = () => {
     zh = !zh;
-    try { history.replaceState(null, "", zh ? "#zh" : "#en"); }
-    catch { location.hash = zh ? "zh" : "en"; }
+    const hash = demo && $("trial").open ? (zh ? "#identity-zh" : "#identity") : (zh ? "#zh" : "#en");
+    try { history.replaceState(null, "", hash); }
+    catch { location.hash = hash; }
     localize();
   };
   window.addEventListener("hashchange", () => { zh = location.hash === "#zh"; localize(); });
@@ -859,6 +1002,7 @@ const example = ["#separator:Tab\n#html:true\n#columns:Front\tBack\n\u003cspan>I
   }
   window.addEventListener("pagehide", () => { demo = true; reset(true); });
   reset(true);
+  $("trial").open = identityDemo;
   localize();
 })();
 </script>

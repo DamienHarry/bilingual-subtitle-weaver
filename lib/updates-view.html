@@ -50,6 +50,22 @@ button.primary:hover:not(:disabled){background:#203b98;color:white}
 .choices{gap:6px}
 .note{display:flex;gap:14px;align-items:center;padding:13px 18px;color:var(--ink);border-left:4px solid var(--teal);border-radius:3px 12px 12px 3px}
 .note span:first-child{font:700 14px/1.5 var(--mono);color:var(--teal);white-space:nowrap}
+#trial{margin-top:12px}
+#trial>summary{font-size:15px}
+#trial[open] summary{padding-bottom:15px}
+#trial .decisions{display:flex;flex-wrap:wrap;gap:7px}
+#trial .demoGrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:stretch;gap:16px;margin-top:15px}
+#trial table{width:100%;text-align:center;border-spacing:0;table-layout:fixed;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums}
+#trial th,#trial td{overflow-wrap:anywhere;border-bottom:1px solid var(--line);padding:8px 3px}
+#trial th{font-weight:600;color:var(--muted)}
+#trial th:first-child{text-align:left}
+#trial td{font-size:20px;font-weight:650}
+#trial #verdict{display:grid;align-content:center;gap:5px;border-radius:11px;padding:14px 18px;background:var(--amber);color:var(--rust)}
+#trial #verdict[data-stable=true]{background:var(--mint);color:var(--teal)}
+#trialPrompt{font-size:13px;margin-top:14px}
+#verdict strong{font-size:17px}
+#verdict p{font-size:14px;color:inherit}
+@media(max-width:740px){#trial .demoGrid{grid-template-columns:minmax(0,1fr)}#trial table{font-size:13px}#trial #verdict{padding:12px}#trial .decisions button{flex:auto}}
 .area{display:grid;grid-template-columns:minmax(0,1fr) 310px;align-items:start;gap:19px;margin:20px 0}
 aside{display:grid;gap:14px;min-width:0}
 aside p,aside li{font-size:14px;margin-top:9px}
@@ -148,6 +164,30 @@ footer{font-size:13px;padding:14px 0 32px;color:var(--muted)}
     <span>13s / 17s</span>
     <span data-zh="两次都说了 “Thanks!”。第 13 秒的正面可以修正。第 17 秒的背面有个人笔记，先保留原样。">Two cards say “Thanks!” Correct the first at 13 seconds. The second at 17 seconds has a personal edit, so it stays untouched.</span>
   </div>
+  <details class="panel" id="trial">
+    <summary data-zh="卡片总数没变，还是原来那条笔记吗？">Same counts, same note?</summary>
+    <div class="decisions" role="group" aria-labelledby="trialPrompt">
+      <button data-case="different" aria-pressed="true" data-zh="删掉再新建">Recreate the note</button>
+      <button data-case="edit" aria-pressed="false" data-zh="自己加批注">Add a personal edit</button>
+      <button data-case="done" aria-pressed="false" data-zh="已经修订">Apply the correction</button>
+      <button data-case="same" aria-pressed="false" data-zh="仅调换顺序">Reorder the export</button>
+    </div>
+    <div class="demoGrid">
+      <table aria-labelledby="trialPrompt">
+        <thead><tr>
+          <th scope="col" data-zh="导出">Export</th>
+          <th scope="col" data-zh="待审核">To review</th>
+          <th scope="col" data-zh="保留原样">On hold</th>
+          <th scope="col" data-zh="无需更改">Up to date</th>
+        </tr></thead>
+        <tbody id="trialCounts"></tbody>
+      </table>
+      <div id="verdict" role="status" aria-atomic="true">
+        <strong></strong><p></p>
+      </div>
+    </div>
+    <p id="trialPrompt" data-zh="仅模拟第 13 秒那条笔记。下方列表保留最初的导出，示例不会生成导入文件。">Try a change to the note at 13 seconds. The list below keeps the first export. This example cannot create an import.</p>
+  </details>
   <section id="files" class="panel" hidden>
     <div class="line">
       <h2 data-zh="比对三份导出文件">Compare three exports</h2>

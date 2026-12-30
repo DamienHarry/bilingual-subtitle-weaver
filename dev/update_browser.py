@@ -67,7 +67,35 @@ def run():
             assert p.evaluate("[...document.querySelectorAll('input[type=file]')].every(i=>!i.files.length)")
             assert p.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
 
-        p.goto(ORIGIN)
+        p.goto(ORIGIN + "#identity")
+        expect(loc("#trialCounts tr")).to_have_count(2)
+        expect(loc("#verdict")).to_contain_text("different ID")
+        def table():
+            return [[int(x) for x in row.locator("td").all_inner_texts()] for row in loc("#trialCounts tr").all()]
+        assert table() == [[1,1,1],[1,1,1]]
+        if os.getenv("CAPTURE_DOCS") == "1":
+            p.set_viewport_size({"width": 1170, "height": 822})
+            p.screenshot(path=ROOT/"docs/identity-en.png")
+        for option, totals, clue in [
+            ("same",[1,1,1],"same ID"), ("edit",[0,2,1],"text changed"),
+            ("done",[0,1,2],"already contains"), ("different",[1,1,1],"different ID")
+        ]:
+            click("[data-case="+option+"]")
+            expect(loc("#verdict")).to_contain_text(clue)
+            assert table() == [[1,1,1],totals]
+            assert loc("#verdict").get_attribute("data-stable") == ("true" if option=="same" else "false")
+            assert all(t not in loc("#trial").inner_text() for t in ("sample1", "new13", "(class)"))
+            expect(loc("#recheck")).to_be_hidden()
+        click("#lang")
+        assert p.url.endswith("#identity-zh")
+        expect(loc("#verdict")).to_contain_text("标识却变了")
+        if os.getenv("CAPTURE_DOCS") == "1":
+            p.screenshot(path=ROOT/"docs/identity-zh.png")
+        for width in (320, 375, 680, 741, 920, 929, 1250):
+            p.set_viewport_size({"width":width, "height":830})
+            fit()
+        click("#lang")
+        click("#trial summary")
         expect(loc("html")).to_have_attribute("lang", "en")
         expect(loc("#list article")).to_have_count(3)
         expect(loc("#recheck")).to_be_hidden()
@@ -88,6 +116,7 @@ def run():
             p.set_viewport_size({"width": width, "height": 890})
             fit()
         click("#mine")
+        expect(loc("#trial")).to_be_hidden()
         expect(loc("#compare")).to_be_disabled()
         compare()
         expect(loc("#count")).to_have_text("0")
@@ -95,6 +124,8 @@ def run():
         loc("#list input").check()
         upload("#recheck", c.replace(IDENTITY, "aDifferent"))
         expect(loc("#error")).to_contain_text("No file was created")
+        expect(loc("#error")).to_contain_text("Different ID 1")
+        assert all(t not in loc("#error").inner_text() for t in (PRIVATE, IDENTITY, "aDifferent"))
         expect(loc("#compare")).to_be_disabled()
         expect(loc("#area")).to_be_hidden()
         upload("#now", c)

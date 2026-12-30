@@ -40,21 +40,44 @@ Anki can use the first field to recognize a note. Change that field and a normal
 - **Up to date** includes identical versions and corrections already present in Anki. A split or merge can count as one old group and several new groups. Counts refer to groups.
 - A missing label, invalid ID, repeated cue inside either subtitle version, mixed direction or unexpected column layout stops comparison. A completely rewritten note may lack a recognizable reference. Check your deck manually if the export is incomplete or use Anki’s editor for unlabeled notes.
 
+## Same counts, same note?
+
+[Try the identity check](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#identity). Choose **Recreate the note**. The new note has the same words and a different GUID. The table still shows 1 / 1 / 1 on both rows. Only one of the three notes needed review, and that is the one that changed.
+
+[![Both totals are 1 / 1 / 1. A different note ID stops the update.](identity-en.png)](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#identity)
+
+Switch to **Reorder the export**. The same totals now mean the original candidate still matches. The browser checks the selected notes against a fresh file on every save. A single mismatch blocks the entire selection. Choose a new export to compare again.
+
 ## Terminal and reproducible test
 
 The standalone [counts tool](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/updates.cjs) needs Node.js 18 or later. It only prints JSON counts, with exit code 2 for a read or input error. It never writes an import.
 
 ```sh
+node updates.cjs --demo
 node updates.cjs original.tsv corrected.tsv notes.txt
+node updates.cjs --recheck original.tsv corrected.tsv notes.txt fresh.txt
 ```
 
-The [integration test](../dev/import_updates.py) creates two temporary collections from the [fictional bike shop subtitles](../examples/thanks-en.srt). With Python's `anki` package 26.11, a direct import of the correction added one extra note. Reviewing the same change updated one note, added zero and kept the student edit. The test checks note and card IDs, tags, due dates, intervals, review counts and lapses. Importing the same correction twice skipped the duplicate.
+- `--demo` uses the fictional replacement and returns 0. Expect `checked = 1`, `stable = 0`, `changed = 1` and `reasons.differentId = 1`. The three-file command prints the initial counts.
+- `--recheck` compares **every originally reviewable note** against a second export of the same lesson. It returns 1 if any of those notes changed and 0 otherwise, including the case `checked = 0`. A zero exit code does not approve new candidates or validate the whole deck. The CLI never produces an import file.
+- `initial` and `latest` count all cue groups. The five reason counts refer only to the original candidates. A changed GUID on a recognized original or corrected pair counts as `differentId`. A recognized correction on the original ID counts as `applied`. Other changes, missing references and ambiguous matches count as `edited`, `absent` and `multiple`. Export order is irrelevant.
+- Only aggregate counts and format flags are printed. Counts can still reveal lesson size or activity. No tool can check what happened after the latest export. Back up the collection first.
+
+The [integration test](../dev/import_updates.py) creates three temporary collections from the [fictional bike shop subtitles](../examples/thanks-en.srt). With Python's `anki` package 26.11, a direct import of the correction added one extra note. Reviewing the same change updated one note, added zero and kept the student edit. The test checks note and card IDs, tags, due dates, intervals, review counts and lapses. Importing the same correction twice skipped the duplicate.
+
+In the replacement test, Anki created a new note with the same fields after deletion. Importing the stale file into the test collection added a fourth note. The fresh check reported one changed ID and refused to create that file.
 
 To reproduce, install `anki==26.11` in a separate Python environment and run `python dev/import_updates.py` from the repository. You do not need a real collection. Results from this small test do not predict every deck or Anki version.
 
 ## <a name="chinese-updates"></a>修订已经学过的卡片
 
 [打开中文示例](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#zh) · [离线页面](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/updates.html) · [如何制卡](cards.md#cn-cards)
+
+[试一下笔记重建](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#identity-zh)，切换「删掉再新建」和「仅调换顺序」。两者的统计都是 1 / 1 / 1，但前者会让旧修订指向已删除的笔记。
+
+[![两次统计相同，笔记已更换，更新被拦下](identity-zh.png)](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#identity-zh)
+
+`node updates.cjs --demo` 使用虚构示例，返回 0。`node updates.cjs --recheck original.tsv corrected.tsv notes.txt fresh.txt` 将最初所有待审核的笔记与新导出核对。原有待审核笔记发生变化返回 1，输入错误返回 2，否则返回 0。没有待审核项也返回 0。命令只显示汇总数字，不生成导入文件。网页保存时只复核已勾选的笔记。
 
 [![同样说了两次谢谢，第 13 秒可以修订，第 17 秒有个人批注。](updates-zh.png)](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#zh)
 

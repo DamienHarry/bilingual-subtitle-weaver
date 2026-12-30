@@ -237,3 +237,107 @@ test("after import, a baseline advances only explicitly selected, verified notes
   fail(() => twoAtOnce.verify(live(saved)), "unverified");
   assert.equal(twoAtOnce.verify(live(corrected)), corrected);
 });
+
+test("equal lesson totals can hide a recreated note", () => {
+  const plan = compare(old, corrected, current);
+  const fresh = current.replace("sample1", "new13");
+  const report = plan.recheck(fresh);
+  assert.deepEqual(report.initial, report.latest);
+  assert.deepEqual(report.latest, { review: 1, held: 1, settled: 1 });
+  assert.deepEqual([report.checked, report.changed, report.stable], [1, 1, 0]);
+  assert.equal(report.reasons.differentId, 1);
+  assert.doesNotMatch(JSON.stringify(report), /sample|new13|my note|Bike shop|Thanks|A2|B3|lesson/);
+  assert.throws(() => plan.prepare([key], fresh), err =>
+    err.message === "stale" && err.summary.reasons.differentId === 1 &&
+    !/sample|new13|Thanks/.test(JSON.stringify(err)));
+  assert.throws(() => { report.reasons.differentId = 0; });
+  assert.equal(plan.recheck(current).stable, 1);
+  fail(() => plan.prepare(Array(1), current), "selection");
+});
+
+test("all 49 pairs of fresh statuses agree with an independent recount and selected updates", () => {
+  const first = live(old);
+  const plan = compare(old, corrected, first);
+  const [original, revised] = [rows(old), rows(corrected)];
+  const entries = ["A2/B3", "A4/B4"];
+  function choices(i) {
+    const id = "s" + i, text = original[i];
+    return [
+      [note(id, text), "stable"],
+      [note(id, text.replace("Thanks!", "PRIVATE_EDIT")), "edited"],
+      [note(id, revised[i]), "applied"],
+      [note("new" + i, text), "differentId"],
+      [note("new" + i, revised[i]), "differentId"],
+      ["", "absent"],
+      [note(id, text) + note("copy" + i, text), "multiple"]
+    ];
+  }
+  for (const a of choices(1)) for (const b of choices(2)) {
+    const fresh = header + b[0] + note("s0", one) + a[0];
+    const report = plan.recheck(fresh);
+    const states = [a[1], b[1]];
+    const count = state => states.filter(k => k === state).length;
+    assert.deepEqual(report.latest, compare(old, corrected, fresh).totals);
+    assert.equal(report.stable, count("stable"));
+    assert.equal(report.changed, 2 - report.stable);
+    assert.equal(report.checked, 2);
+    assert.doesNotMatch(JSON.stringify(report), /PRIVATE_EDIT|Thanks|Bike shop|B4|sample/);
+    for (const [state, total] of Object.entries(report.reasons)) assert.equal(count(state), total);
+    for (const [i, state] of states.entries()) {
+      if (state === "stable") assert.equal(plan.patch([entries[i]], fresh), header + note("s" + (i+1), revised[i+1]));
+      else assert.throws(() => plan.prepare([entries[i]], fresh), err =>
+        err.message === "stale" && err.summary.checked === 1 && err.summary.reasons[state] === 1);
+    }
+    if (report.changed) assert.throws(() => plan.patch(entries, fresh), err =>
+      err.message === "stale" && err.summary.changed === report.changed);
+  }
+});
+
+test("recheck is scoped to the first review and never silently adds a new candidate", () => {
+  const plan = compare(old, corrected, live(corrected));
+  const fresh = live(old);
+  const result = plan.recheck(fresh);
+  assert.equal(result.checked, 0);
+  assert.equal(result.latest.review, 2);
+  assert.equal(result.stable, 0);
+  assert.equal(result.changed, 0);
+  fail(() => plan.patch([key], fresh), "selection");
+  for (const value of [old, "\t", current + note("sample1", two)]) assert.throws(() => plan.recheck(value));
+});
+
+test("one-file demo and read-only CLI distinguish a change from an input problem", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "weaver-fresh-"));
+  try {
+    const script = path.join(tmp, "updates.cjs");
+    fs.copyFileSync(path.join(__dirname, "updates.cjs"), script);
+    const run = (...args) => {
+      const out = spawnSync(process.execPath, [script, ...args], {cwd: tmp, encoding: "utf8"});
+      assert.doesNotMatch(out.stdout + out.stderr, /sample[012]|new13|Thanks|weaver-fresh-|secret|Bike shop|my note/);
+      return out;
+    };
+    const demo = run("--demo");
+    assert.equal(demo.status, 0);
+    const scenario = JSON.parse(demo.stdout);
+    assert.equal(scenario.demo, true);
+    assert.equal(scenario.reasons.differentId, 1);
+    assert.deepEqual(scenario.initial, scenario.latest);
+    const files = ["secret-1", "secret-2", "secret-3", "secret-4"];
+    const args = ["--recheck", ...files];
+    function write(i, data) { fs.writeFileSync(path.join(tmp, files[i]), data); }
+    [...example(), current.replace("sample1", "new13")].forEach((s, i) => write(i, s));
+    const result = run(...args);
+    assert.equal(result.status, 1);
+    assert.deepEqual(JSON.parse(result.stdout), {...scenario, demo: false});
+    write(3, current);
+    assert.equal(run(...args).status, 0);
+    write(3, "PRIVATE_EDIT");
+    for (const wrong of [args, ["--demo", ...files], args.slice(0, -1), [...args, "-o"]]) {
+      const res = run(...wrong);
+      assert.equal(res.status, 2);
+      assert.equal(res.stdout, "");
+    }
+    assert.deepEqual(fs.readdirSync(tmp).sort(), [...files, "updates.cjs"].sort());
+  } finally {
+    fs.rmSync(tmp, {recursive: true, force: true});
+  }
+});
