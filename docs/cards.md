@@ -39,6 +39,8 @@ Choose **File → Import** and inspect the preview. The UTF-8 text file provides
 
 Each note uses fixed field markup. Subtitle text and the lesson label are escaped, including special syntax such as `[sound:…]`. Check the duplicate policy in the import window. Anki can use the first field to decide whether to update notes. A distinct label per lesson helps keep identical phrases at the same time in different lessons apart. Edits to the front, position or direction can create new notes. Back up an existing collection before bulk updates.
 
+If you already study these cards, use the [correction guide](updates.md) to compare an original labeled TSV, revised TSV and Anki notes export. The [interactive example](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#en) keeps a personal edit on one of two identical replies.
+
 See the [Anki manual on text imports](https://docs.ankiweb.net/importing/text-files.html). Subtitle Weaver is an independent tool.
 
 ### Resume without sharing the words
@@ -93,5 +95,7 @@ Run `node --test cards.test.cjs` and `node dev/card_oracle.cjs 20000`. The indep
 5. 「一致」表示在当前规则和锁定条件下，每个最优方案都包含该组。若仍有并列，可以只导出一致项。没有一致项时请先作选择。完全没有配对的台词不会进卡组，原来的字幕合并功能仍会保留它们。
 6. 导入 Anki 桌面版前可填写课程标签，区分不同课中同一位置的相同台词。用「文件 → 导入」，选基础笔记、制表符分隔、允许 HTML。核对字段顺序和重复项策略。字幕表格含台词，分享前请检查。
 7. 选择「配对 JSON」可以保存进度。下次先打开相同的两轨、恢复时间校准，再导入 JSON。它只恢复分组规则和锁定项。应用前检查教材，时间相同的不同课程也可能匹配。JSON 不含台词、文件名和课程标签，时间信息仍可能暴露录音特征。
+
+已学过的卡片可以按[修订指南](updates.md#chinese-updates)比对原始表格、修订版和 Anki 笔记。[体验两个“谢谢”](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#zh)，看看个人批注如何保留。
 
 命令行的 `--format cards --check` 会对并列和空卡组返回 1。加上 `--min-lead 50` 可筛出领先不足 50 毫秒的方案。`--restore choices.json` 恢复选择，不能和 `--group`、`--join-gap`、`--keep` 同用。重新运行时仍需提供相同的时间校准参数。

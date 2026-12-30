@@ -2,9 +2,9 @@ name: Verify and package
 on:
   push:
     branches: [main]
-    paths: [index.html, "lib/**", build.cjs, weave.cjs, test.cjs, cli.test.cjs, cards.test.cjs, dev/card_oracle.cjs, 'examples/**', .github/workflows/verify.yml]
+    paths: [index.html, updates.html, "lib/**", "*.cjs", "dev/**", "examples/**", .github/workflows/verify.yml]
   pull_request:
-    paths: [index.html, "lib/**", build.cjs, weave.cjs, test.cjs, cli.test.cjs, cards.test.cjs, dev/card_oracle.cjs, 'examples/**', .github/workflows/verify.yml]
+    paths: [index.html, updates.html, "lib/**", "*.cjs", "dev/**", "examples/**", .github/workflows/verify.yml]
   workflow_dispatch:
     inputs:
       tag:
@@ -49,6 +49,10 @@ jobs:
               node dev/card_oracle.cjs
               node weave.cjs examples/bike-en.srt examples/bike-zh.vtt --format cards --keep A2+A3/B2 --check
             fi
+            if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch || -f build-updates.cjs ]]; then
+              node build-updates.cjs --check
+              node --test updates.test.cjs
+            fi
           fi
 
   package:
@@ -73,10 +77,19 @@ jobs:
           file="${GITHUB_REPOSITORY#*/}.html"
           git show "$TESTED_SHA:index.html" > "$file"
           git show "$TESTED_SHA:LICENSE" > LICENSE
-          sha256sum "$file" LICENSE | tee SHA256SUMS.txt
+          assets=("$file" LICENSE)
+          if git cat-file -e "$TESTED_SHA:updates.html" 2>/dev/null; then
+            for extra in updates.html updates.cjs; do
+              git show "$TESTED_SHA:$extra" > "$extra"
+              assets+=("$extra")
+            done
+          fi
+          sha256sum "${assets[@]}" | tee SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - name: Attach new files without replacing existing assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$TAG" "${GITHUB_REPOSITORY#*/}.html" SHA256SUMS.txt LICENSE --repo "$GITHUB_REPOSITORY"
+          assets=("${GITHUB_REPOSITORY#*/}.html" SHA256SUMS.txt LICENSE)
+          if [[ -f updates.html ]]; then assets+=(updates.html updates.cjs); fi
+          gh release upload "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY"

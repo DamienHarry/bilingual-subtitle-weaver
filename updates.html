@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Review corrections to subtitle flashcards against an Anki text export. Check existing notes locally before importing selected changes.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<link rel="icon" href="data:,">
+<title>Update Anki cards · Subtitle Weaver</title>
+<style>
+:root{--bg:#f2f4f9;--paper:#fff;--ink:#162440;--muted:#53627c;--line:#d8deea;--strong:#314db4;--tint:#ecf0ff;
+  --teal:#086456;--mint:#def7ef;--rust:#8a4417;--amber:#fff0dc;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#101623;--paper:#182137;--ink:#edf3ff;--muted:#b9c4da;--line:#3a4763;
+  --strong:#aec1ff;--tint:#28365a;--teal:#91e7d9;--mint:#123e3d;--rust:#ffc58c;--amber:#4d3020}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"Microsoft YaHei",sans-serif}
+body,button,label{overflow-wrap:anywhere}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+.wrap{width:min(1120px,93%);margin:auto}
+.flex,.line,.choices,.brand,label.approve{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.line{justify-content:space-between}
+.brand{font-size:18px;font-weight:730;letter-spacing:-.3px;gap:10px}
+.brand svg{width:35px;height:35px}
+header .line{min-height:68px;padding:12px 0}
+.tag,.eyebrow,.badge{font-size:12px;font-weight:700;letter-spacing:.35px}
+.badge,.tag{color:var(--teal);background:var(--mint);border-radius:6px;padding:4px 9px}
+.eyebrow{color:var(--strong);text-transform:uppercase;letter-spacing:1.4px}
+h1,h2,h3,p,ol{margin:0}
+h1{font-size:clamp(27px,3.3vw,40px);letter-spacing:-1.2px;line-height:1.25;margin:3px 0 6px}
+html[lang=zh] h1{letter-spacing:0}
+h2{font-size:19px;line-height:1.4}
+h3{font-size:16px}
+h4{font-size:13px;margin:0 0 7px}
+#info:not(:empty){display:block;margin-bottom:8px}
+#jump{display:none}
+p,.muted,small{color:var(--muted)}
+small{font-size:13px}
+button,input{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:9px;min-width:0}
+button,input[type=search]{padding:9px 13px;font-size:14px;min-height:41px;max-width:100%}
+button,summary,label.approve{font-weight:630;cursor:pointer}
+button:disabled{cursor:default;opacity:.58}
+button:hover:not(:disabled),button[aria-pressed=true]{background:var(--tint);color:var(--strong);border-color:var(--strong)}
+button.primary{background:#314db4;color:white;border-color:#314db4}
+button.primary:hover:not(:disabled){background:#203b98;color:white}
+:focus-visible{outline:3px solid var(--strong);outline-offset:3px}
+.intro{padding:29px 0 20px;align-items:end}
+.panel,article{background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.panel{padding:19px 21px}
+.choices{gap:6px}
+.note{display:flex;gap:14px;align-items:center;padding:13px 18px;color:var(--ink);border-left:4px solid var(--teal);border-radius:3px 12px 12px 3px}
+.note span:first-child{font:700 14px/1.5 var(--mono);color:var(--teal);white-space:nowrap}
+.area{display:grid;grid-template-columns:minmax(0,1fr) 310px;align-items:start;gap:19px;margin:20px 0}
+aside{display:grid;gap:14px;min-width:0}
+aside p,aside li{font-size:14px;margin-top:9px}
+aside ol{padding-left:20px}
+aside li::marker{color:var(--strong);font-weight:700}
+.actions{background:var(--ink);border-radius:14px;color:var(--paper);padding:20px}
+.actions p{color:inherit}
+.actions button{background:#9ee9db;border:none;color:#112d36;width:100%;margin-top:14px}
+.actions button:hover:not(:disabled){color:#112d36;background:#bff8ed}
+.actions button:focus-visible{outline-color:#849be8}
+.actions #show{background:transparent;border:1px solid currentColor;color:inherit}
+.actions #show[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+#finish{margin-top:12px}
+#finish p,#finish button{margin-top:8px}
+#confirmed{font-weight:600;color:var(--teal)}
+mark{background:var(--amber);color:var(--rust);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.big{display:block;font-size:31px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+#status:not(:empty),#error:not(:empty){padding:12px 16px;margin-top:14px;overflow-wrap:anywhere;border-radius:8px;font-weight:600}
+#status:not(:empty){background:var(--mint);color:var(--teal)}
+#error:not(:empty){background:var(--amber);color:var(--rust)}
+#filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#filters button{text-align:left;line-height:1.35;padding:10px 13px;border-radius:12px}
+#filters strong{display:block;font-size:23px;font-variant-numeric:tabular-nums}
+#filters button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--strong)}
+#lesson{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.toolbar{margin:13px 0}
+.toolbar label{font-size:13px;color:var(--muted)}
+#search{width:210px}
+#list{display:grid;gap:13px}
+article{padding:17px 18px;min-width:0}
+article h3{font:700 14px/1.5 var(--mono)}
+.held .badge{background:var(--amber);color:var(--rust)}
+.settled .badge{background:var(--bg);color:var(--muted)}
+.changes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:13px 0 0}
+.changes section{border-radius:10px;padding:12px 14px;background:var(--bg);min-width:0}
+.changes section.new{background:var(--mint);color:var(--teal)}
+.field+.field{margin-top:13px;border-top:1px solid var(--line);padding-top:11px}
+.meta{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}
+.clock{font:12px var(--mono)}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px;line-height:1.4}
+.changed{font-weight:670;font-size:19px}
+article p{font-size:14px;margin-top:12px}
+label.approve{font-size:14px;width:fit-content;padding:11px 0 0;color:var(--strong);min-height:42px}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:#304ba7}
+#pager{justify-content:center;margin-top:16px}
+#guide{margin:12px 0}
+summary{color:var(--strong)}
+#guide ol{padding:0 0 0 21px}
+#guide li{margin-top:8px}
+.inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.inputs button{border:1px dashed var(--muted);text-align:left;padding:13px 16px}
+.inputs span,.inputs small{display:block}
+.inputs span{margin-bottom:4px}
+.inputs button.ready{background:var(--mint);border-color:var(--teal);color:var(--teal)}
+.inputs button.ready small{color:inherit}
+footer{font-size:13px;padding:14px 0 32px;color:var(--muted)}
+@media(max-width:920px){.area{grid-template-columns:minmax(0,1fr)}aside{grid-template-columns:repeat(2,minmax(0,1fr))}.actions{grid-row:span 2}#jump{display:block;margin:12px auto 0;position:sticky;bottom:8px}}
+@media(max-width:680px){
+  header .line{min-height:56px}.brand{font-size:16px}.brand svg{width:29px;height:29px}.tag{display:none}
+  .intro{padding:18px 0 13px;gap:15px}.note{display:block}.note span{display:block}
+  .area{margin-top:13px}.panel,article{padding:14px}.inputs,aside,.changes{grid-template-columns:minmax(0,1fr)}
+  .changes{gap:8px}.changes section{padding:10px 12px}#filters{gap:6px}#filters button{font-size:12px;padding:8px 6px}
+  #filters strong{font-size:20px}.toolbar label,.toolbar .flex,#search{width:100%}
+  #list{gap:10px}.toolbar{gap:6px}.line .choices{flex-wrap:wrap}.choices button{padding:8px 10px}
+}
+@media(max-width:380px){#filters{grid-template-columns:repeat(2,minmax(0,1fr))}#filters strong{display:inline-block;margin-right:8px}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap line">
+  <div class="brand">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#18213b"/><path stroke="#ffb75b" stroke-width="4" d="M6 11h14m3 0h7M6 25h7m3 0h14"/><path stroke="#66dcd2" stroke-width="4" d="M6 18h24"/></svg>
+    Subtitle Weaver
+  </div>
+  <div class="flex">
+    <span class="tag" data-zh="本地处理 · 无需联网">Local files · Works offline</span>
+    <button id="lang" lang="zh">中文</button>
+  </div>
+</div>
+</header>
+<main class="wrap">
+  <div class="line intro">
+    <div>
+      <div class="eyebrow" data-zh="双语字幕学习卡">Bilingual study notes</div>
+      <h1 data-zh="修订 Anki 卡片">Update Anki cards</h1>
+      <p data-zh="对照学习中的笔记，逐条检查字幕修订，保留复习进度。">Check subtitle corrections against your notes before changing a card you study.</p>
+    </div>
+    <div class="choices">
+      <button id="demo" aria-pressed="true" data-zh="查看示例">Example</button>
+      <button id="mine" aria-pressed="false" data-zh="使用我的文件">Use my files</button>
+    </div>
+  </div>
+  <noscript>Enable JavaScript to review files locally. 请启用 JavaScript 来本地核对。</noscript>
+  <div id="story" class="panel note">
+    <span>13s / 17s</span>
+    <span data-zh="两次都说了 “Thanks!”。第 13 秒的正面可以修正。第 17 秒的背面有个人笔记，先保留原样。">Two cards say “Thanks!” Correct the first at 13 seconds. The second at 17 seconds has a personal edit, so it stays untouched.</span>
+  </div>
+  <section id="files" class="panel" hidden>
+    <div class="line">
+      <h2 data-zh="比对三份导出文件">Compare three exports</h2>
+      <button id="clear" data-zh="清除本地选择">Clear files</button>
+    </div>
+    <details id="guide" open>
+      <summary data-zh="如何准备文件">Prepare the files</summary>
+      <ol>
+        <li data-zh="在字幕工具中导出带有课程名的双字段 Anki 表格。先选最初导入的版本，再选同一课程、同一正反方向的修订版。">Choose the labeled, two-field Weaver TSV you originally imported, then its correction. Use the same unique lesson label and card direction.</li>
+        <li data-zh="在桌面版 Anki 先备份。选中本课所有 Basic 类型的笔记（含重复项），导出「纯文本笔记」。勾选 HTML 和唯一标识符（GUID），关闭标签、牌组名和笔记类型。">Back up Anki Desktop. Select every Basic note for this lesson, including duplicates. Export Notes in Plain Text with HTML and unique identifiers (GUIDs) enabled. Turn off tags, deck and note type.</li>
+        <li data-zh="请选未经编辑的 UTF-8 原始文件，每份最大 16 MiB。仅在本页处理。切回示例会清空所有选择。">Use the original UTF-8 files, up to 16 MiB each. Files stay on this page. Switching to the example clears them.</li>
+      </ol>
+    </details>
+    <div class="inputs" id="pickers">
+      <button id="old"><span data-zh="1　原始字幕卡">1　Original TSV</span><small></small></button>
+      <button id="next"><span data-zh="2　修订字幕卡">2　Corrected TSV</span><small></small></button>
+      <button id="now"><span data-zh="3　Anki 当前笔记">3　Anki notes</span><small></small></button>
+    </div>
+    <button id="compare" class="primary" disabled data-zh="开始比对">Compare notes</button>
+    <input type="file" id="source0" hidden>
+    <input type="file" id="source1" hidden>
+    <input type="file" id="source2" hidden>
+  </section>
+  <div id="error" role="alert" tabindex="-1"></div>
+  <div id="status" role="status" tabindex="-1"></div>
+  <section class="panel" id="finish" hidden>
+    <h2 data-zh="在 Anki 中完成导入">Finish in Anki</h2>
+    <p data-zh="导入 anki-corrections.txt，确认第 1 列是 GUID，第 2 列为正面，第 3 列为背面。选择原笔记类型，启用 HTML，已有笔记选择「更新」。">Import anki-corrections.txt with column 1 as GUID, 2 as Front and 3 as Back. Use the same note type, enable HTML and set existing notes to Update.</p>
+    <p data-zh="如在此期间改动、同步或切换了集合，请弃用此文件并重新比对。导入后检查新增笔记数应为零。">Discard this file and compare again if you edit, sync or switch collections. After importing, check that zero notes were added.</p>
+    <div id="afterHelp">
+      <p data-zh="只采用了部分修订？可以从 Anki 再导出一次相同范围的笔记，核实所选项并保存下次比对用的原版。此步骤可选，清除文件或关闭本页将结束核对。">Applied only some corrections? Optionally export those notes from Anki again and verify the result to save a baseline for your next comparison. Clearing files or closing this page ends verification.</p>
+      <button id="after" data-zh="核对导入并保存比对文件">Verify import &amp; save baseline</button>
+      <input type="file" hidden id="imported">
+    </div>
+    <p id="confirmed" role="status" tabindex="-1" hidden data-zh="已核实所选笔记及其标识。下次将 study-baseline.tsv 用作原版。未选中的行保持最初导出的内容。请勿导入此文件。">Selected notes and IDs verified. Use study-baseline.tsv as the original next time. Unselected rows keep their original wording. Do not import this file.</p>
+  </section>
+  <div id="area" class="area" hidden>
+    <section aria-labelledby="lesson">
+      <div id="filters">
+        <button data-filter="all"><strong></strong><span data-zh="全部">All</span></button>
+        <button data-filter="review"><strong></strong><span data-zh="待审核">To review</span></button>
+        <button data-filter="held"><strong></strong><span data-zh="保留原样">On hold</span></button>
+        <button data-filter="settled"><strong></strong><span data-zh="无需更改">Up to date</span></button>
+      </div>
+      <div class="line toolbar">
+        <h2 id="lesson" dir="auto" tabindex="-1"></h2>
+        <div class="flex">
+          <label for="search" data-zh="查找字幕或编号">Find a line or cue</label>
+          <input id="search" type="search" maxlength="140" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <small id="info" role="status"></small>
+      <div id="list"></div>
+      <button class="primary" id="jump" hidden></button>
+      <div class="flex" id="pager" hidden>
+        <button id="prev" data-zh="上页">Previous</button>
+        <small id="position"></small>
+        <button id="more" data-zh="下页">Next</button>
+      </div>
+    </section>
+    <aside>
+      <section class="actions">
+        <h2 data-zh="已选修订">Selected changes</h2>
+        <span id="count" class="big" role="status">0</span>
+        <p id="nextstep"></p>
+        <button id="show" hidden aria-pressed="false" data-zh="只看已选修订">Review selection</button>
+        <button id="recheck" hidden data-zh="选择最新导出并保存修订">Check fresh export &amp; save</button>
+        <input type="file" id="latest" hidden>
+      </section>
+      <section class="panel">
+        <h2 data-zh="导入前请确认">Before you import</h2>
+        <ol>
+          <li data-zh="请先备份。逐条检查正反面，仅勾选同一个意思的修订。">Back up first. Compare both sides and select only corrections to the same meaning.</li>
+          <li data-zh="再从 Anki 导出一次相同范围的笔记。选取新文件后，本页会重新检查所选笔记，再保存更新文件。">Export the same notes again. Choose that fresh file to recheck each selection and save a text file.</li>
+          <li data-zh="立即导入原集合。使用同一个 Basic 笔记类型，开启 HTML、GUID 和「更新」。检查两列字段映射。">Import immediately into the same collection. Use the same Basic note type, HTML, GUID and Update. Check both field mappings.</li>
+        </ol>
+      </section>
+      <section class="panel">
+        <h2 data-zh="文件可能过期">Exports can go stale</h2>
+        <p data-zh="此工具无法读取 Anki 内部数据或判断文件新旧。若笔记已删除，导入可能新建笔记。过期文件也可能覆盖修改。">This page cannot see Anki or tell how recent a file is. Deleted notes may be recreated. Stale files can overwrite edits.</p>
+        <p data-zh="如有改动或同步，请重新比对。文件包含文字和唯一标识符，请勿分享或用电子表格打开。">Start again after edits or sync. The update contains text and private IDs. Keep it out of spreadsheets and do not share it.</p>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer class="wrap" data-zh="完全本地运行，不连接 Anki、不上传、不存储笔记。仅适用于带课程名的 Subtitle Weaver 双字段学习卡。">No Anki connection, upload or saved notes. For labeled, two-field Subtitle Weaver exports only.</footer>
+<script>
+"use strict";
+// Compare two Weaver exports with a read-only Anki text export.
+// A plan keeps identifiers in a closure. Nothing is selected by default.
+const CardUpdates = (() => {
+  const maxBytes = 16 * 1024 * 1024;
+  const header = "#separator:Tab\n#html:true\n#columns:Front\tBack\n";
+  const notesHeader = "#separator:tab\n#html:true\n#guid column:1\n";
+  const invalid = (code) => { throw new Error(code); };
+  const check = (ok, code) => { if (!ok) invalid(code); };
+
+  function decode(bytes) {
+    check(bytes.byteLength <= maxBytes, "size");
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      invalid("utf8");
+    }
+  }
+
+  function content(text, prefix, code) {
+    check(typeof text === "string", code);
+    check(text.length <= maxBytes && new TextEncoder().encode(text).length <= maxBytes, "size");
+    check(!/[\x00\uD800-\uDFFF]/u.test(text), "utf8");
+    text = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+    check(!text.includes("\r") && text.startsWith(prefix), code);
+    text = text.slice(prefix.length);
+    check(text.length > 0, code);
+    return text.endsWith("\n") ? text.slice(0, -1) : text;
+  }
+
+  // The only generated tags are <span>, <br> and <small>. Recognize the
+  // exact serializer. Decoded values are for textContent only, never HTML.
+  const codes = new Set([9, 34, 38, 39, 60, 62, 91, 92, 93, 123, 125]);
+  const unsafe = /[&<>"'\[\]{}\\\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/;
+  const separator = "</span><br><small>";
+  function plain(s, multiline) {
+    const tokens = /&#([0-9]{1,3});|<br>/g;
+    let i = 0, token;
+    while ((token = tokens.exec(s))) {
+      if (unsafe.test(s.slice(i, token.index))) return null;
+      const num = token[1];
+      if (num ? !codes.has(+num) || num.startsWith("0") || (!multiline && +num === 9)
+              : !multiline) return null;
+      i = tokens.lastIndex;
+    }
+    if (unsafe.test(s.slice(i))) return null;
+    return s.replace(tokens, (_, n) => n ? String.fromCharCode(+n) : "\n");
+  }
+
+  // Student formatting on either side can leave only the small footer.
+  // Treat a surviving reference as a possible collision, never as proof.
+  function reference(raw) {
+    const at = raw.lastIndexOf("<small>");
+    if (at < 0 || !raw.endsWith("</small>")) return null;
+    const foot = raw.slice(at + 7, -8);
+    if (foot.length > 640) return null;
+    const last = foot.lastIndexOf(" · ");
+    const mid = foot.lastIndexOf(" · ", last - 1);
+    if (mid <= 0 || mid >= last) return null;
+    const time = foot.slice(last + 3);
+    if (!/^\d\d:[0-5]\d:[0-5]\d\.\d{3}$/.test(time)) return null;
+    const refs = foot.slice(mid + 3, last).split(" + ");
+    if (refs.length > 3 || !refs.every(r => /^[AB][1-9]\d{0,4}$/.test(r) &&
+        r[0] === refs[0][0] && +r.slice(1) <= 12000)) return null;
+    const label = plain(foot.slice(0, mid), false);
+    if (!label || label.length > 80 || label.trim() !== label) return null;
+    return { label, refs, time };
+  }
+
+  function field(raw) {
+    if (raw.length > 300000 || !raw.startsWith("<span>")) return null;
+    const at = raw.indexOf(separator);
+    if (at <= 6 || at + separator.length !== raw.lastIndexOf("<small>") + 7) return null;
+    const ref = reference(raw);
+    if (!ref) return null;
+    const body = plain(raw.slice(6, at), true);
+    if (!body || !body.trim() || body.length > 36002) return null;
+    return { ...ref, body };
+  }
+
+  // A single cue cannot occur twice in one version, including split groups.
+  function snapshot(input) {
+    const source = content(input, header, "weaver");
+    const seen = new Set(), byKey = new Map();
+    let label, side, start = 0;
+    while (start < source.length) {
+      const end = source.indexOf("\n", start);
+      const line = source.slice(start, end === -1 ? undefined : end);
+      check(line.length <= 600001, "size");
+      const tab = line.indexOf("\t");
+      check(tab > 0 && tab === line.lastIndexOf("\t"), "weaver");
+      const front = field(line.slice(0, tab)), back = field(line.slice(tab + 1));
+      check(front && back, "weaver");
+      if (!label) {
+        label = front.label;
+        side = front.refs[0][0];
+      }
+      check(front.label === label && back.label === label &&
+        front.refs[0][0] === side && back.refs[0][0] !== side, "lesson");
+      const refs = front.refs.concat(back.refs);
+      for (const ref of refs) {
+        check(!seen.has(ref), "repeated");
+        seen.add(ref);
+      }
+      const key = front.refs.join("+") + "/" + back.refs.join("+");
+      byKey.set(key, { key, refs, line, front, back });
+      if (end === -1) break;
+      start = end + 1;
+    }
+    check(byKey.size && !source.endsWith("\n"), "weaver");
+    return { label, side, byKey };
+  }
+
+  // Anki quotes # at the start of a GUID, and may quote edited fields
+  // containing tabs, newlines or double quotes. Don't split those into notes.
+  function* notes(text) {
+    const source = content(text, notesHeader, "anki");
+    let i = 0, count = 0;
+    const ids = new Set();
+    function cell() {
+      let start = i;
+      if (source[i] !== '"') {
+        while (i < source.length && source[i] !== "\n" && source[i] !== "\t") {
+          check(source[i++] !== '"', "anki");
+        }
+        return source.slice(start, i);
+      }
+      start = ++i;
+      for (;;) {
+        i = source.indexOf('"', i);
+        check(i >= 0, "anki");
+        if (source[++i] !== '"') return source.slice(start, i - 1).replaceAll('""', '"');
+        i++;
+      }
+    }
+    while (i < source.length) {
+      check(++count <= 50000, "size");
+      check(source[i] !== "#", "anki");
+      const id = cell();
+      check(/^[!-~]{1,10}$/.test(id) && !/["'\\]/.test(id) && !ids.has(id), "identifier");
+      ids.add(id);
+      check(source[i++] === "\t", "anki");
+      const front = cell();
+      check(source[i++] === "\t", "anki");
+      const back = cell();
+      check(i === source.length || source[i] === "\n", "anki");
+      i++;
+      yield { id, front, back };
+    }
+    check(count > 0 && !source.endsWith("\n"), "anki");
+  }
+
+  // Index *all* identifiable references in the current collection, in
+  // either field. A second note touching any one reference is a conflict.
+  function index(text, label) {
+    const map = new Map();
+    for (const note of notes(text)) {
+      for (const raw of [note.front, note.back]) {
+        const part = reference(raw);
+        if (!part || part.label !== label) continue;
+        for (const ref of part.refs) {
+          map.set(ref, map.has(ref) ? null : note);
+        }
+      }
+    }
+    return map;
+  }
+
+  function lookup(before, after, map) {
+    if (!before) return { state: "added" };
+    if (!after) return { state: "removed" };
+    const found = new Set();
+    for (const ref of before.refs) {
+      if (map.has(ref)) found.add(map.get(ref));
+    }
+    if (!found.size) return { state: "absent" };
+    if (found.has(null) || found.size > 1) return { state: "multiple" };
+    const [note] = found;
+    const actual = note.front + "\t" + note.back;
+    if (actual === after.line) return { state: actual === before.line ? "same" : "applied", id: note.id };
+    if (actual !== before.line) return { state: "edited" };
+    const front = before.front.body !== after.front.body;
+    const back = before.back.body !== after.back.body;
+    const moved = before.front.time !== after.front.time || before.back.time !== after.back.time;
+    if ((front && back) || (moved && (front || back))) return { state: "uncertain" };
+    return { state: "review", change: front ? "front" : back ? "back" : "timing", id: note.id };
+  }
+
+  // Only expose the two local subtitle versions. Never return student edits
+  // or Anki identifiers to the UI, log, summary or dry-run CLI.
+  function preview(item) {
+    if (!item) return null;
+    const side = ({ body, time }) => Object.freeze({ body, time });
+    return Object.freeze({ front: side(item.front), back: side(item.back) });
+  }
+
+  function compare(previous, corrected, current, { demo = false } = {}) {
+    const a = snapshot(previous), b = snapshot(corrected);
+    check(a.label === b.label && a.side === b.side, "lesson");
+    const live = index(current, a.label);
+    const totals = { review: 0, held: 0, settled: 0 };
+    const counts = {
+      review: 0, same: 0, applied: 0, added: 0, removed: 0, absent: 0,
+      multiple: 0, edited: 0, uncertain: 0
+    };
+    const candidates = new Map(), rows = [];
+    for (const key of new Set([...a.byKey.keys(), ...b.byKey.keys()])) {
+      const before = a.byKey.get(key), after = b.byKey.get(key);
+      const { state, change, id } = lookup(before, after, live);
+      const category = state === "review" ? "review" :
+        state === "same" || state === "applied" ? "settled" : "held";
+      if (state === "review") candidates.set(key, { before, after, id });
+      totals[category]++;
+      counts[state]++;
+      rows.push(Object.freeze({ key, state, change, category, before: preview(before), after: preview(after) }));
+    }
+
+    // The second snapshot is checked again by contents AND identifier.
+    // Reordering the export and edits to unrelated notes are harmless.
+    function prepare(selected, fresh) {
+      check(!demo, "demo");
+      check(Array.isArray(selected) && selected.length > 0 && selected.length <= candidates.size &&
+        new Set(selected).size === selected.length && selected.every(k => candidates.has(k)), "selection");
+      const latest = index(fresh, a.label);
+      const lines = [], changes = new Map();
+      for (const key of selected) {
+        const entry = candidates.get(key);
+        check(entry, "selection");
+        const { before, after, id } = entry;
+        const match = lookup(before, after, latest);
+        check(match.state === "review" && match.id === id, "stale");
+        lines.push('"' + id + '"\t' + after.line);
+        changes.set(key, entry);
+      }
+      const result = notesHeader + lines.join("\n") + "\n";
+      check(new TextEncoder().encode(result).length <= maxBytes, "size");
+      // Keep a reference version for future comparisons after a partial
+      // import. Never fill it with unselected changes or personal edits.
+      function verify(exported) {
+        const imported = index(exported, a.label);
+        for (const { before, after, id } of changes.values()) {
+          const found = lookup(before, after, imported);
+          check(found.state === "applied" && found.id === id, "unverified");
+        }
+        const next = Array.from(a.byKey, ([key, original]) => (changes.get(key)?.after || original).line);
+        const baseline = header + next.join("\n") + "\n";
+        check(new TextEncoder().encode(baseline).length <= maxBytes, "size");
+        return baseline;
+      }
+      return Object.freeze({ text: result, verify });
+    }
+    return Object.freeze({ label: a.label, rows: Object.freeze(rows), counts: Object.freeze(counts),
+      totals: Object.freeze(totals), prepare, patch: (selected, fresh) => prepare(selected, fresh).text });
+  }
+
+  return Object.freeze({ compare, decode, maxBytes });
+})();
+
+
+const example = ["#separator:Tab\n#html:true\n#columns:Front\tBack\n\u003cspan>I fixed the bell.\u003c/span>\u003cbr>\u003csmall>Bike shop · A1 · 00:00:10.000\u003c/small>\t\u003cspan>车铃\u003cbr>我修好了。\u003c/span>\u003cbr>\u003csmall>Bike shop · B1 + B2 · 00:00:10.000\u003c/small>\n\u003cspan>Thanks!\u003c/span>\u003cbr>\u003csmall>Bike shop · A2 · 00:00:13.000\u003c/small>\t\u003cspan>谢谢！\u003c/span>\u003cbr>\u003csmall>Bike shop · B3 · 00:00:13.000\u003c/small>\n\u003cspan>Thanks!\u003c/span>\u003cbr>\u003csmall>Bike shop · A4 · 00:00:17.000\u003c/small>\t\u003cspan>多谢！\u003c/span>\u003cbr>\u003csmall>Bike shop · B4 · 00:00:17.000\u003c/small>\n","#separator:Tab\n#html:true\n#columns:Front\tBack\n\u003cspan>I fixed the bell.\u003c/span>\u003cbr>\u003csmall>Bike shop · A1 · 00:00:10.000\u003c/small>\t\u003cspan>车铃\u003cbr>我修好了。\u003c/span>\u003cbr>\u003csmall>Bike shop · B1 + B2 · 00:00:10.000\u003c/small>\n\u003cspan>Thank you!\u003c/span>\u003cbr>\u003csmall>Bike shop · A2 · 00:00:13.000\u003c/small>\t\u003cspan>谢谢！\u003c/span>\u003cbr>\u003csmall>Bike shop · B3 · 00:00:13.000\u003c/small>\n\u003cspan>Thanks!\u003c/span>\u003cbr>\u003csmall>Bike shop · A4 · 00:00:17.000\u003c/small>\t\u003cspan>太感谢了！\u003c/span>\u003cbr>\u003csmall>Bike shop · B4 · 00:00:17.000\u003c/small>\n","#separator:tab\n#html:true\n#guid column:1\nsample0\t\u003cspan>I fixed the bell.\u003c/span>\u003cbr>\u003csmall>Bike shop · A1 · 00:00:10.000\u003c/small>\t\u003cspan>车铃\u003cbr>我修好了。\u003c/span>\u003cbr>\u003csmall>Bike shop · B1 + B2 · 00:00:10.000\u003c/small>\nsample1\t\u003cspan>Thanks!\u003c/span>\u003cbr>\u003csmall>Bike shop · A2 · 00:00:13.000\u003c/small>\t\u003cspan>谢谢！\u003c/span>\u003cbr>\u003csmall>Bike shop · B3 · 00:00:13.000\u003c/small>\nsample2\t\u003cspan>Thanks!\u003c/span>\u003cbr>\u003csmall>Bike shop · A4 · 00:00:17.000\u003c/small>\t\u003cspan>多谢！ (my note)\u003c/span>\u003cbr>\u003csmall>Bike shop · B4 · 00:00:17.000\u003c/small>\n"];
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const translated = Array.from(document.querySelectorAll("[data-zh]"), el => [el, el.textContent]);
+  let zh = location.hash === "#zh";
+  const t = (en, cn) => zh ? cn : en;
+  let demo = true, plan = null, filter = "all", page = 0;
+  let generation = 0, busy = false, message = "", saved = 0;
+  let verifyImport = null, verified = false;
+  const picks = [$("old"), $("next"), $("now")];
+  const selected = new Set(), limit = 6;
+  const source = i => $("source" + i);
+
+  function node(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function reason(code) {
+    const labels = {
+      front: ["Front changed", "正面修订"], back: ["Back changed", "背面修订"], timing: ["Time changed", "仅时间变化"],
+      same: ["No change", "未改动"], applied: ["Already updated", "已更新"],
+      added: ["New group", "新增配对"], removed: ["Old group", "原有配对"],
+      absent: ["No match", "未找到原卡"], multiple: ["Ambiguous", "对应不唯一"],
+      edited: ["Edited in Anki", "Anki 内容有改动"], uncertain: ["Check manually", "请手动核对"]
+    };
+    return t(...labels[code]);
+  }
+
+  function why(state) {
+    const reasons = {
+      added: ["No original with this group of cues. New notes are excluded.", "原版没有这一组编号。此工具不新增笔记。"],
+      removed: ["No correction with these references. No notes will be deleted.", "新版没有这一组编号。不会删除任何笔记。"],
+      absent: ["Neither side could be identified in the notes export.", "无法在导出的笔记中识别正反面的编号。"],
+      multiple: ["More than one match for these cues. Check for copies and reused lesson labels.", "同一编号有多项匹配。请检查副本和重复的课程名。"],
+      edited: ["Anki differs from both exports. Your version stays private and will be skipped.", "Anki 笔记与两个版本都不相同。个人内容不展示，不会导出。"],
+      uncertain: ["Both sides changed, or text and timing changed together. Check the meaning in Anki.", "双面文字都改变，或文字和时间同时改变。请在 Anki 中核对原意。"],
+      same: ["The original, correction and Anki note match.", "原版、修订版和 Anki 笔记一致。"],
+      applied: ["The note already matches the correction.", "当前笔记已经与修订版一致。"]
+    };
+    return t(...reasons[state]);
+  }
+
+  // Mark the changed span, respecting emoji and combining characters.
+  // Long lines and browsers without segmenters still show both full texts.
+  function highlight(el, text, other) {
+    if (text === other || Math.max(text.length, other.length) > 2000 || !Intl.Segmenter) return;
+    const parts = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    const a = Array.from(parts.segment(text), x => x.segment);
+    const b = Array.from(parts.segment(other), x => x.segment);
+    let start = 0, end = 0;
+    while (start < Math.min(a.length, b.length) && a[start] === b[start]) start++;
+    while (end + start < Math.min(a.length, b.length) && a.at(-end - 1) === b.at(-end - 1)) end++;
+    if (start + end && start + end < a.length) {
+      el.replaceChildren(a.slice(0, start).join(""),
+        node("mark", "", a.slice(start, a.length - end).join("")), a.slice(a.length - end).join(""));
+    }
+  }
+
+  function card(row) {
+    const article = node("article", row.category);
+    const header = node("div", "line");
+    header.append(node("h3", "", row.key.replace("/", " / ")),
+      node("span", "badge", reason(row.change || row.state)));
+    article.append(header);
+    const changes = node("div", "changes");
+    for (const side of ["front", "back"]) {
+      const name = side === "front" ? t("Front", "正面") : t("Back", "背面");
+      const a = row.before?.[side], b = row.after?.[side];
+      const diff = a && b && (a.body !== b.body || a.time !== b.time);
+      const field = node("section", diff ? "new" : "");
+      const heading = node("h4", "", name);
+      field.append(heading);
+      function show(part, label, changed) {
+        const line = node("div", "field"), meta = node("div", "meta");
+        const clock = node("span", "clock", part.time);
+        meta.append(node("span", "", label), clock);
+        const text = node("div", changed ? "text changed" : "text", part.body);
+        text.dir = "auto";
+        if (diff) {
+          const other = part === a ? b : a;
+          highlight(text, part.body, other.body);
+          highlight(clock, part.time, other.time);
+        }
+        line.append(meta, text);
+        field.append(line);
+      }
+      if (diff) {
+        show(a, t("Original", "原版"), false);
+        show(b, t("Corrected", "修订版"), true);
+      } else {
+        show(a || b, !b ? t("Original", "原版") : !a ? t("Corrected", "修订版") :
+          t("Same in both files", "两版相同"), false);
+      }
+      changes.append(field);
+    }
+    article.append(changes);
+    if (row.category === "review") {
+      const label = node("label", "approve");
+      const checkbox = node("input");
+      checkbox.type = "checkbox";
+      checkbox.value = row.key;
+      checkbox.checked = selected.has(row.key);
+      checkbox.disabled = busy;
+      checkbox.addEventListener("change", () => {
+        if (checkbox.checked) selected.add(row.key);
+        else selected.delete(row.key);
+        saved = 0;
+        message = "";
+        if (filter === "selected") {
+          if (!selected.size) filter = "review";
+          render();
+          $("lesson").focus();
+        }
+        refresh();
+      });
+      label.append(checkbox, node("span", "", t("Include change", "选中此修订") + " · " + row.key));
+      article.append(label);
+    } else {
+      article.append(node("p", "", why(row.state)));
+    }
+    return article;
+  }
+
+  function render() {
+    $("area").hidden = !plan;
+    if (!plan) {
+      $("list").replaceChildren();
+      $("lesson").textContent = "";
+      return;
+    }
+    $("lesson").textContent = plan.label;
+    for (const button of $("filters").children) {
+      const kind = button.dataset.filter;
+      button.setAttribute("aria-pressed", String(kind === filter));
+      button.firstElementChild.textContent = kind === "all" ? plan.rows.length : plan.totals[kind];
+    }
+    const sortKey = { review: 0, held: 1, settled: 2 };
+    const query = $("search").value.trim().toLowerCase();
+    const results = plan.rows.filter(row => (filter === "all" || row.category === filter ||
+      (filter === "selected" && selected.has(row.key))) &&
+      (!query || [row.key, row.before?.front.body, row.before?.back.body,
+        row.after?.front.body, row.after?.back.body].some(s => s?.toLowerCase().includes(query))));
+    results.sort((a, b) => sortKey[a.category] - sortKey[b.category]);
+    const pages = Math.max(1, Math.ceil(results.length / limit));
+    page = Math.min(Math.max(page, 0), pages - 1);
+    $("list").replaceChildren(...results.slice(page * limit, (page + 1) * limit).map(card));
+    $("info").textContent = results.length ?
+      (query || filter !== "all" ? t(results.length + " matching groups", "符合条件的配对共 " + results.length + " 组") : "") :
+      t("No matching cues. Try another filter or search.", "没有找到配对，请更换筛选项或搜索词。");
+    $("pager").hidden = pages === 1;
+    $("position").textContent = (page + 1) + " / " + pages;
+    $("prev").disabled = page === 0;
+    $("more").disabled = page === pages - 1;
+  }
+
+  const errors = {
+    size: ["Use smaller files. Each file must fit in 16 MiB and the Anki export in 50,000 notes.", "请缩小文件。每份最多 16 MiB，Anki 笔记最多 50,000 条。"],
+    utf8: ["Use UTF-8 exports without invalid characters.", "请使用没有错误字符的 UTF-8 导出文件。"],
+    weaver: ["Use two original Weaver TSVs with lesson labels. Check their headers, times and markup.", "请使用两份带有课程名的 Weaver 原始表格，检查文件头、时间和格式。"],
+    lesson: ["Both TSVs must use the same lesson label and card direction.", "两份表格的课程名和正反方向必须完全一致。"],
+    repeated: ["A cue occurs in more than one group. Re-export each version separately.", "存在编号重复。请分别重新导出两个版本。"],
+    anki: ["Export Basic notes as plain text with HTML and GUIDs only. Exclude tags, deck and note type.", "请将 Basic 笔记导出为纯文本，仅含 HTML 和 GUID。关闭标签、牌组和笔记类型。"],
+    identifier: ["A GUID is invalid or repeated. Re-export from Anki without editing the file.", "唯一标识符无效或重复。请从 Anki 重新导出，不要编辑文件。"],
+    stale: ["A selected note changed, disappeared or has another ID. No file was created. Compare again with a fresh export.", "所选笔记已更改、消失或标识符不同。未生成文件。请用最新导出重新比对。"],
+    unverified: ["The selected changes and IDs could not all be verified. No baseline saved. Check the import in Anki.", "未能核实所有选中项及其标识。未保存比对文件，请在 Anki 中检查导入结果。"],
+    file: ["Could not read these files or prepare the download. Select the files again.", "无法读取文件或准备下载，请重新选择文件。"]
+  };
+
+  function refresh() {
+    $("files").hidden = demo;
+    $("story").hidden = !demo;
+    $("demo").setAttribute("aria-pressed", String(demo));
+    $("mine").setAttribute("aria-pressed", String(!demo));
+    for (const [i, button] of picks.entries()) {
+      const ready = !!source(i).files.length;
+      button.classList.toggle("ready", ready);
+      button.querySelector("small").textContent = ready ? t("Selected · Replace", "已选 · 更换") :
+        t("Choose a file", "选择文件");
+    }
+    $("compare").disabled = busy || picks.some((_, i) => !source(i).files.length);
+    $("error").textContent = message ? t(...errors[message]) : "";
+    $("status").textContent = busy ? t("Checking files…", "正在核对文件…") :
+      saved && !verified && !message ? t("Prepared " + saved + " update(s). Check the mappings and import into the same collection now.",
+        "已准备 " + saved + " 条修订，请检查字段映射并立即导入原集合。") : "";
+    $("count").textContent = String(selected.size);
+    $("finish").hidden = !saved;
+    $("confirmed").hidden = !verified;
+    $("afterHelp").hidden = !verifyImport;
+    $("after").disabled = busy;
+    $("show").hidden = !selected.size;
+    $("show").setAttribute("aria-pressed", String(filter === "selected"));
+    $("nextstep").textContent = demo ?
+      t("Practice only. Use your own exports to save changes.", "仅供体验。使用自己的文件才能保存修订。") :
+      selected.size ? t("Includes selections on other pages. Export your notes again, then choose the new file below.",
+        "包含其他页面已选的修订。请重新导出 Anki 笔记，再点下方按钮选择新文件。") :
+        t("Choose a correction to enable the final check.", "勾选一条修订即可进行最后核对。");
+    $("jump").hidden = demo || !selected.size;
+    $("jump").textContent = t("Selected changes", "已选修订") + " · " + selected.size;
+    $("recheck").hidden = demo;
+    $("recheck").disabled = busy || !selected.size;
+  }
+
+  function localize() {
+    document.documentElement.lang = t("en", "zh");
+    document.title = t("Update Anki cards", "修订 Anki 卡片") + " · Subtitle Weaver";
+    $("lang").textContent = t("中文", "English");
+    $("lang").lang = t("zh", "en");
+    for (const [el, en] of translated) el.textContent = t(en, el.dataset.zh);
+    refresh();
+    render();
+  }
+
+  function reset(clearFiles) {
+    ++generation;
+    busy = false;
+    plan = null;
+    saved = 0;
+    message = "";
+    filter = "all";
+    page = 0;
+    selected.clear();
+    $("search").value = "";
+    $("latest").value = "";
+    $("imported").value = "";
+    verifyImport = null;
+    verified = false;
+    if (clearFiles) {
+      for (const i of picks.keys()) source(i).value = "";
+      $("guide").open = true;
+    }
+    if (demo) plan = CardUpdates.compare(...example, { demo: true });
+    refresh();
+    render();
+  }
+
+  async function read(file) {
+    if (!file || file.size > CardUpdates.maxBytes) throw Error("size");
+    return CardUpdates.decode(await file.arrayBuffer());
+  }
+
+  function save(text, name) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 12000);
+  }
+
+  async function check(fresh) {
+    if (busy || demo) return;
+    if (!fresh) reset(false);
+    const turn = ++generation;
+    busy = true;
+    saved = 0;
+    message = "";
+    refresh();
+    render();
+    try {
+      if (fresh) {
+        const latest = await read(fresh);
+        if (turn !== generation) return;
+        const patch = plan.prepare([...selected], latest);
+        save(patch.text, "anki-corrections.txt");
+        verifyImport = patch.verify;
+        saved = selected.size;
+        selected.clear();
+        // Force a new comparison before another download.
+        plan = null;
+        for (const i of picks.keys()) source(i).value = "";
+        $("search").value = "";
+        $("guide").open = true;
+      } else {
+        const data = await Promise.all(picks.map((_, i) => read(source(i).files[0])));
+        if (turn !== generation) return;
+        plan = CardUpdates.compare(...data);
+        $("guide").open = false;
+      }
+    } catch (e) {
+      if (turn !== generation) return;
+      message = Object.hasOwn(errors, e.message) ? e.message : "file";
+      if (message === "stale") {
+        plan = null;
+        selected.clear();
+        source(2).value = "";
+        $("guide").open = true;
+      }
+    } finally {
+      if (turn === generation) {
+        busy = false;
+        refresh();
+        render();
+        $(message ? "error" : saved ? "status" : "lesson").focus();
+      }
+    }
+  }
+
+  for (const [i, button] of picks.entries()) {
+    button.onclick = () => source(i).click();
+    source(i).onchange = () => reset(false);
+  }
+  $("compare").onclick = () => check(null);
+  $("recheck").onclick = () => $("latest").click();
+  $("latest").onchange = () => {
+    const file = $("latest").files[0];
+    $("latest").value = "";
+    if (file && selected.size) check(file);
+  };
+  $("after").onclick = () => $("imported").click();
+  $("imported").onchange = async () => {
+    const file = $("imported").files[0];
+    $("imported").value = "";
+    if (!file || !verifyImport || busy) return;
+    const turn = ++generation;
+    busy = true;
+    message = "";
+    refresh();
+    try {
+      const data = await read(file);
+      if (turn !== generation) return;
+      save(verifyImport(data), "study-baseline.tsv");
+      verifyImport = null;
+      verified = true;
+    } catch (e) {
+      if (turn === generation) message = Object.hasOwn(errors, e.message) ? e.message : "file";
+    } finally {
+      if (turn === generation) {
+        busy = false;
+        refresh();
+        $(message ? "error" : "confirmed").focus();
+      }
+    }
+  };
+  $("show").onclick = () => {
+    filter = filter === "selected" ? "all" : "selected";
+    $("search").value = "";
+    page = 0;
+    refresh();
+    render();
+    $("lesson").focus();
+  };
+  $("jump").onclick = () => $("show").focus();
+  $("clear").onclick = () => { reset(true); $("old").focus(); };
+  $("mine").onclick = () => { if (demo) { demo = false; reset(true); } };
+  $("demo").onclick = () => { if (!demo) { demo = true; reset(true); } };
+  $("lang").onclick = () => {
+    zh = !zh;
+    try { history.replaceState(null, "", zh ? "#zh" : "#en"); }
+    catch { location.hash = zh ? "zh" : "en"; }
+    localize();
+  };
+  window.addEventListener("hashchange", () => { zh = location.hash === "#zh"; localize(); });
+  $("search").oninput = () => { page = 0; render(); };
+  $("prev").onclick = () => { page--; render(); $("lesson").focus(); };
+  $("more").onclick = () => { page++; render(); $("lesson").focus(); };
+  for (const button of $("filters").children) {
+    button.onclick = () => { filter = button.dataset.filter; page = 0; refresh(); render(); };
+  }
+  window.addEventListener("pagehide", () => { demo = true; reset(true); });
+  reset(true);
+  localize();
+})();
+</script>
+</body>
+</html>
