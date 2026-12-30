@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Align two subtitle tracks by time, correct drift and merge SRT and WebVTT into a bilingual file. Free, offline, English and Chinese.">
+<meta name="description" content="Align two subtitle tracks by time, correct drift and merge SRT and WebVTT into a bilingual file. Check ambiguous phrase pairs and export study cards for Anki offline. English and Chinese.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Subtitle Weaver · Bilingual SRT and WebVTT merger</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%231a233d' width='64' height='64' rx='13'/%3E%3Cpath stroke='%23ffad58' stroke-width='8' d='M10 20h25m5 0h14M10 44h12m6 0h26'/%3E%3Cpath stroke='%2361dbcf' stroke-width='8' d='M10 32h44'/%3E%3C/svg%3E">
@@ -142,6 +142,177 @@ dialog .bar{margin-top:14px}
 #examples .plain{padding-inline:8px}
 #estimateBox{padding:10px 12px;margin-top:8px;background:#e7f6f1;color:#115752;font-size:13px;border-radius:8px}
 #applyShift{margin-top:7px;max-width:100%;color:#07584e}
+/* study styles */
+#weaverModes{margin:0}
+#weaverModes button{padding:6px 15px;white-space:nowrap}
+#toCards[aria-pressed=true]{color:#3142a4}
+#cardJump{display:block;margin:12px 0 0;width:100%}
+#studyView{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#studyView h2{line-height:1.35;text-wrap:balance}
+#studyView button,#studyView input,#studyView select{max-width:100%}
+#studyView details{margin-top:12px;font-size:13px;line-height:1.55;color:var(--muted)}
+#studyView details p{margin-top:8px}
+#studyView summary{color:#2c45ab;font-weight:600}
+#studyView summary:hover{text-decoration:underline}
+#studyError{margin-bottom:16px}
+#studyWaiting{padding:55px 25px;text-align:center;color:var(--muted)}
+.lessonNav{margin-bottom:15px}
+#casePick{margin:0;background:#eaeef7}
+#casePick button{flex:auto;padding:6px 13px}
+#cardScene{padding:21px 25px 17px;border-radius:16px;color:white;background:linear-gradient(112deg,#182440,#1b2646 50%,#202f53)}
+#cardScene button:focus-visible{outline-color:#fff;outline-offset:2px}
+.cardClaim{flex:1 1 290px;min-width:0}
+#cardLabel{color:#ced9f8;font:570 12px/1.55 var(--mono);letter-spacing:.07em}
+#cardHeadline{margin-top:4px;font-size:clamp(20px,2vw,27px);letter-spacing:-.5px}
+#cardDescription{margin:7px 0;color:#dbe2f8;font-size:14px}
+#cardStats{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px 0;max-width:100%}
+#cardStats div{border-left:1px solid #4e5b7a;padding:0 23px;min-width:0;max-width:100%}
+#cardStats div:last-child{padding-right:0}
+#cardStats strong{display:block;font:600 22px/1.35 var(--mono);color:#fff0d4}
+#cardStats span{font-size:12px;color:#d5def7}
+#sceneInfo{margin:15px 0 5px 32px;font:12px/1.5 var(--mono);color:#c6cfe9}
+.cardTrack{position:relative;display:grid;grid-template-columns:23px minmax(0,1fr);align-items:center;gap:9px;margin:6px 0}
+.cardTrack>b{font:600 15px/1.5 var(--mono);color:#ffd392;text-align:center}
+.cardTrack:last-child>b{color:#79e1d4}
+.trackSpace{min-width:0;position:relative;background:#ffffff0d;min-height:43px;border-radius:6px}
+.trackSpace button{position:absolute;display:flex;justify-content:center;align-items:center;gap:8px;top:0;min-height:42px;padding:0 7px;max-width:100%;background:#ffda9f;color:#422805;border:1px solid #ffda9f;white-space:nowrap;font-size:14px}
+.trackSpace button[aria-pressed=true]{outline:2px solid #fff;outline-offset:1px;z-index:3}
+.trackSpace button[aria-pressed=true] b{text-decoration:underline;text-underline-offset:3px}
+.trackSpace button:hover:not(:disabled){background:#ffebc9;border-color:#ffdfa8}
+.cardTrack:last-child button{background:#97e4d8;color:#093f3b;border-color:#97e4d8}
+.cardTrack:last-child button:hover:not(:disabled){background:#c3f6ef;border-color:#d0fff9}
+.trackSpace b{font:600 12px var(--mono)}
+.trackSpace span{min-width:0;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+.trackSpace button.brief{padding:0 2px}
+.trackSpace .brief span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.trackSpace .tiny{font-size:0;min-width:0;border:0;overflow:hidden}
+.trackSpace .tiny b{font-size:0}
+.trackSpace button.tiny{padding:0}
+.cueActions{margin-top:15px}
+#divider,#divider>.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#divider,#cardTrackHint{font-size:13px;color:#d0dbf3}
+#divider>.group{gap:5px}
+#divider button{background:#2c3c63;color:#f2f6ff;border-color:#59698e;font-size:13px;padding:5px 10px;min-height:34px}
+#divider button:hover{background:#3d507f}
+#divider button[aria-pressed=true]{color:#1f3058;background:#e8efff;border-color:#e8efff}
+#splitTime{font:550 14px/1.5 var(--mono);color:#f8ebc2;margin-left:5px}
+#studyColumns{display:grid;grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:stretch}
+.cardPanel{padding:19px 22px}
+.cardPanel button,.cardPanel select,.cardPanel input{min-height:34px;font-size:13px;padding:6px 10px}
+.cardPanel .group{gap:6px}
+#focusTitle{font-size:19px}
+#focusText{margin:8px 0 5px;font-size:18px;font-weight:650;white-space:pre-wrap;unicode-bidi:plaintext;max-height:140px;overflow:auto}
+.cardHelp{font-size:13px;line-height:1.57;color:var(--muted);margin-top:7px}
+#topChoices{display:grid;gap:8px;margin-top:14px}
+.choiceBox{padding:11px 13px;border:1px solid #dce1ed;border-radius:10px;background:#f9fafe}
+.choiceBox.fixedChoice{background:#edf8f6;border-color:#abdcd1}
+.choiceBox h3{font:600 14px/1.5 var(--mono);letter-spacing:-.35px}
+.choiceBox .bar{gap:5px}
+.choiceBox .cost{display:flex;flex-wrap:wrap;gap:7px;color:var(--muted);font-size:12px;margin:4px 0 3px}
+.choiceBox .cost b{font-weight:630;color:#175e56}
+.choiceBox .cost .lost{color:#86430c}
+.choiceLine{display:flex;align-items:flex-start;gap:6px;font-size:14px;margin-top:7px;white-space:pre-wrap;max-height:143px;overflow:auto}
+.choiceLine span:last-child{unicode-bidi:plaintext}
+.choiceLine .tag{font-size:11px;padding:2px 5px;line-height:1.55;flex:none}
+#otherChoices .choiceBox,#nextOptions{margin-top:9px}
+#cardLocks{display:flex;gap:6px;flex-wrap:wrap}
+#cardLocks button{color:#105c52;border:1px solid #badbd7;background:#f1faf8;font-size:12px}
+#cardLocks:not(:empty){margin-top:13px}
+#cardFace{min-height:196px;border:1px solid #d7e0f7;background:linear-gradient(165deg,#f7f8ff,#eef2ff);border-radius:12px;padding:14px 17px 17px;margin-top:13px;text-align:center}
+#faceIndex{font:600 13px var(--mono);color:#435681}
+#faceStatus{color:#364887;font-size:12px;font-weight:600}
+#cardFace.previewChoice #faceStatus{color:#8f4b13}
+#frontText,#backText{white-space:pre-wrap;unicode-bidi:plaintext;font-weight:640;line-height:1.45;margin-top:16px;font-size:clamp(18px,1.6vw,24px);max-height:233px;overflow:auto}
+#backText{font-size:18px;color:#065b50;margin-top:0}
+#frontTime,#backTime{font:12px/1.65 var(--mono);color:#4c5e7d;margin-top:5px}
+#answerBox{border-top:1px solid #d4dced;margin-top:14px;padding-top:13px}
+#showAnswer{background:#fff;color:#263eac;margin-top:19px;border-color:#b3bfe5}
+#practiceNav{margin-top:9px;gap:6px}
+#checkGroup{font:570 13px/1.5 var(--mono)}
+.exportStudy{margin-top:16px;border-top:1px solid #e4e6ee;padding-top:16px;gap:7px;justify-content:flex-start}
+#studyView .exportStudy button{flex:auto;font-size:14px;min-height:39px}
+#lessonKey{width:100%;margin-top:6px}
+#ankiHelp label{display:block;font-size:13px;font-weight:580;color:var(--ink);margin-top:12px}
+#cardIndex,#studyRules{margin-top:16px}
+#cardIndex label,#studyRules label{font-size:13px;font-weight:590}
+#groupSize,#groupGap{font-family:var(--mono)}
+#cueQuery{width:182px}
+#cueRows{margin-top:13px;display:grid;gap:5px 10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#cueRows button{text-align:start;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0;font-weight:520;font-size:14px;line-height:1.4;min-height:42px;border-color:#e3e6ef}
+#cueRows button[aria-pressed=true]{background:#f0f3ff;border-color:#758cdf}
+#cueRows button>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext}
+#cueRows small{font-size:12px;color:#4a5e7f}
+#cueRows button.pickChoice small{color:#854311}
+#cuePager{margin-top:13px}
+#studyRules{margin-bottom:15px}
+@media(max-width:1060px){
+  .cardPanel{padding:16px}
+  #cardStats div{padding:0 15px}
+  #studyColumns{gap:12px}
+  #studyView h2{font-size:17px}
+  #studyView #cardHeadline{font-size:22px}
+}
+@media(max-width:870px){
+  #studyColumns{grid-template-columns:minmax(0,1fr)}
+  #cardScene{padding:18px 17px}
+  .cardClaim{flex-basis:100%}
+  #cardStats div:first-child{padding-left:0;border-left:0}
+  #cardStats strong{font-size:19px}
+  #weaverModes button{padding-inline:9px}
+  #weaverModes{flex:auto}
+  nav>.group .meta{display:none}
+  #cueRows{grid-template-columns:minmax(0,1fr)}
+  #divider{gap:7px}
+}
+@media(max-width:720px){
+  #weaverModes{order:4;flex-basis:100%;width:100%;grid-column:1/-1}
+  #weaverModes button{padding:5px}
+  .trackSpace button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .trackSpace button{padding:0 2px}
+  #casePick{width:100%}
+  #casePick button{flex:1;line-height:1.25;padding:6px 5px}
+  .lessonNav>.group{justify-content:space-between;width:100%;gap:6px}
+  .lessonNav button{padding-inline:7px}
+}
+@media(max-width:500px){
+  #studyColumns,#studyRules,#cardIndex{margin-top:12px}
+  #studyView .bar{gap:8px}
+  #studyView #cardHeadline{font-size:20px}
+  #studyView .intro{padding-block:17px 12px}
+  #studyView .intro h1{font-size:23px}
+  #studyView .intro p{font-size:13px}
+  #cardScene,.cardPanel{padding:14px}
+  #cardStats strong{font-size:17px}
+  #cardStats span{font-size:11px}
+  #cardStats div{padding-inline:10px}
+  #cardDescription,#divider,#cardTrackHint{font-size:12px}
+  #divider button,#practiceNav button{font-size:12px;padding-inline:7px}
+  #sceneInfo{font-size:11px;margin-left:24px}
+  .cardTrack{grid-template-columns:15px minmax(0,1fr)}
+  .trackSpace b{font-size:12px}
+  #studyView .choiceBox{padding:10px}
+  #studyView #practiceNav{gap:4px}
+  #studyView .exportStudy button{font-size:13px}
+  #cueQuery{width:100%;flex:auto}
+  #cardIndex .group{width:100%}
+  #cueFilter{flex:1}
+  #studyRules>.bar>.group{display:grid;width:100%;grid-template-columns:minmax(0,1fr) auto}
+  #studyView .choiceLine{font-size:13px}
+  #studyView .cardPanel button{min-height:36px}
+}
+@media(max-width:375px){
+  #casePick button,.lessonNav button{font-size:12px}
+  #cardStats div{padding-right:7px;padding-left:7px}
+  #cardStats strong{font-size:15px}
+  #studyView #practiceNav{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+  #studyView #practiceNav button{padding-inline:4px}
+  #studyView #checkGroup{font-size:12px}
+}
+@media(forced-colors:active){
+  #weaverModes button[aria-pressed=true],#casePick button[aria-pressed=true],#divider button[aria-pressed=true],
+  #cueRows button[aria-pressed=true]{border:2px solid Highlight}
+}
+/* end study styles */
 </style>
 </head>
 <body>
@@ -151,10 +322,12 @@ dialog .bar{margin-top:14px}
       <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#18213b"/><path stroke="#ffb75b" stroke-width="4" d="M6 11h14m3 0h7M6 25h7m3 0h14"/><path stroke="#66dcd2" stroke-width="4" d="M6 18h24"/></svg>
       Subtitle Weaver
     </div>
+    <div class="switch" id="weaverModes"><button id="toWeave" data-c="timingMode"></button><button id="toCards" data-c="cards"></button></div>
     <div class="group"><span class="meta" data-t="local"></span><button class="plain" id="lang"></button><button id="offline" data-t="offline"></button></div>
   </nav>
 </header>
 <main class="wrap">
+<div id="weaveView">
   <div class="intro bar"><div><h1 data-t="title"></h1><p data-t="desc"></p></div>
     <div class="group" id="examples"><button id="example" class="plain" data-t="example"></button><button id="watch" class="plain" data-t="driftDemo"></button><button id="clear" data-t="clear"></button></div>
   </div>
@@ -203,6 +376,7 @@ dialog .bar{margin-top:14px}
         <div class="bar"><h2 data-t="download"></h2><button id="order"></button></div>
         <div class="exports"><button class="main" id="srt">↓ SRT</button><button id="vtt">↓ WebVTT</button></div>
         <button id="report" class="plain" data-t="report"></button>
+        <button id="cardJump" data-c="jump"></button>
         <p class="meta" data-t="outputNote"></p>
       </div>
     </aside>
@@ -278,6 +452,137 @@ dialog .bar{margin-top:14px}
       </div>
     </section>
   </div>
+</div>
+<!-- study pane -->
+<div id="studyView" hidden>
+  <div class="intro bar">
+    <div><h1 id="studyTitle"></h1><p data-c="intro"></p></div>
+    <div class="group">
+      <button id="cardLoad" class="main" data-c="load"></button>
+      <input type="file" id="cardFiles" accept=".srt,.vtt,.txt" multiple hidden>
+      <button id="cardClear" data-c="clear"></button>
+    </div>
+  </div>
+  <div class="bar lessonNav">
+    <div class="switch" id="casePick">
+      <button id="caseBike" data-c="bike"></button>
+      <button id="caseRepeat" data-c="repeat"></button>
+      <button id="caseLake" data-c="lake"></button>
+    </div>
+    <div class="group">
+      <button id="seeTiming" class="plain" data-c="timing"></button>
+      <button id="saveA" data-c="saveA"></button>
+      <button id="caseSave" data-c="saveCase"></button>
+    </div>
+  </div>
+  <div id="studyError" class="alert" role="alert" hidden></div>
+  <div id="studyWaiting" class="panel" data-c="waiting" hidden></div>
+  <div id="studyContent" hidden>
+    <section id="cardScene">
+      <div class="bar">
+        <div class="cardClaim"><div id="cardLabel"></div><h2 id="cardHeadline" aria-live="polite"></h2></div>
+        <div id="cardStats"></div>
+      </div>
+      <p id="cardDescription"></p>
+      <div id="sceneInfo" class="bar"><span id="sceneStart"></span><span id="sceneEnd"></span></div>
+      <div id="cardTracks"></div>
+      <div class="bar cueActions">
+        <div id="divider">
+          <span data-c="boundary"></span>
+          <div class="group">
+            <button id="earlierOne">−1 ms</button>
+            <button id="equalSplit" data-c="zero"></button>
+            <button id="laterOne">+1 ms</button>
+            <output id="splitTime"></output>
+          </div>
+        </div>
+        <p id="cardTrackHint"></p>
+      </div>
+    </section>
+    <div id="studyColumns">
+      <section class="panel cardPanel" id="placement">
+        <div class="bar">
+          <h2 id="focusTitle"></h2>
+          <div class="group">
+            <button id="cardUndo" data-c="undo"></button>
+            <button id="cardUnlock" data-c="unlock"></button>
+          </div>
+        </div>
+        <div id="focusText" dir="auto"></div>
+        <p id="whyHere" class="cardHelp"></p>
+        <div id="topChoices"></div>
+        <details id="allOptions" hidden>
+          <summary id="moreOptions"></summary>
+          <div id="otherChoices"></div>
+          <button id="nextOptions" data-c="more"></button>
+        </details>
+        <div id="cardLocks"></div>
+        <p class="cardHelp" data-c="limits"></p>
+      </section>
+      <section class="panel cardPanel" id="practice">
+        <div class="bar">
+          <h2 data-c="practice"></h2>
+          <button id="cardFlip" data-c="flip"></button>
+        </div>
+        <div id="cardFace">
+          <div class="bar cardLabel"><span id="faceIndex"></span><span id="faceStatus"></span></div>
+          <p id="frontText" dir="auto"></p><p id="frontTime"></p>
+          <button id="showAnswer" data-c="answer"></button>
+          <div id="answerBox" hidden>
+            <p id="backText" dir="auto"></p><p id="backTime"></p>
+          </div>
+        </div>
+        <div class="bar" id="practiceNav">
+          <button id="cardPrev" data-c="previous"></button>
+          <button class="plain" id="checkGroup"></button>
+          <button id="cardNext" data-c="next"></button>
+        </div>
+        <div class="bar exportStudy">
+          <button id="getAnki" class="main" data-c="anki"></button>
+          <button id="getStable"></button>
+          <button id="getGroups" data-c="json"></button>
+        </div>
+        <p class="cardHelp" id="saveHint" role="status"></p>
+        <details id="ankiHelp">
+          <summary data-c="import"></summary>
+          <p data-c="howAnki"></p><p data-c="importNote"></p>
+          <label for="lessonKey" data-c="lesson"></label>
+          <input type="text" id="lessonKey" maxlength="80" autocomplete="off" spellcheck="false">
+        </details>
+      </section>
+    </div>
+    <section class="panel cardPanel" id="cardIndex">
+      <div class="bar">
+        <h2 data-c="index"></h2>
+        <div class="group"><label for="cueFilter" data-c="show"></label><select id="cueFilter"></select>
+          <input id="cueQuery" type="search" maxlength="120" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <p class="cardHelp" id="indexNote"></p>
+      <div id="cueRows"></div>
+      <div class="bar" id="cuePager">
+        <button id="cuePrev" data-c="prevPage"></button><span class="meta" id="cueRange"></span>
+        <button id="cueNext" data-c="nextPage"></button>
+      </div>
+    </section>
+  </div>
+  <section class="panel cardPanel" id="studyRules">
+      <div class="bar">
+        <h2 data-c="rules"></h2>
+        <div class="group">
+          <label for="groupSize" data-c="maximum"></label>
+          <select id="groupSize"><option>1</option><option>2</option><option selected>3</option></select>
+          <label for="groupGap" data-c="gap"></label>
+          <select id="groupGap"><option value="0">0 ms</option><option value="250">250 ms</option>
+            <option value="750" selected>750 ms</option><option value="1500">1,500 ms</option><option value="3000">3,000 ms</option></select>
+        </div>
+      </div>
+      <p class="cardHelp" data-c="scope"></p>
+      <details><summary data-c="method"></summary>
+        <p data-c="scoring"></p><p data-c="ties"></p><p data-c="singleNote"></p>
+      </details>
+  </section>
+</div>
+<!-- end study pane -->
 </main>
 <footer class="wrap bar">
   <details><summary data-t="help"></summary><p data-t="method"></p><p data-t="driftHelp"></p><p data-t="limits"></p><p data-t="privacy"></p></details>
@@ -675,6 +980,782 @@ if(typeof module!=="undefined"&&module.exports)module.exports=Object.freeze({
   reviewBands,driftExample,samples
 });
 </script>
+<script id="phraseEngine">
+/* Exact, order-preserving groups for study cards. No text similarity.
+ *
+ * A group consumes one interval of cue indices on each side. Groups form
+ * a chain under strict separation on BOTH sides. Unmatched cues are implicit
+ * so the order in which somebody skips them never multiplies the count.
+ */
+"use strict";
+const PhraseMatching=(()=>{
+  const limits=Object.freeze({groups:70000,visits:1200000,bits:8192,decisions:12000});
+  const countMax=1n<<BigInt(limits.bits);
+  const bounded=n=>{if(n>=countMax)throw Error("cardLimit");return n;};
+  function check(ok,code="cardOption"){if(!ok)throw Error(code);}
+  const timeOrder=(x,y)=>x.start-y.start||x.num-y.num;
+  const key=(side,n)=>side+n;
+  const numberList=(side,cues)=>cues.map(c=>key(side,c.num)).join("+");
+  const groupId=(a,b)=>numberList("A",a)+"/"+numberList("B",b);
+  function indices(cues){
+    return new Map(cues.map((c,i)=>[c.num,i]));
+  }
+
+  // All intersections can be recovered from the original event sweep.
+  // A third active line may split a pair across several segments.
+  function prepare(result,options={}){
+    const max=options.max??3,gap=options.gap??750;
+    check(Number.isInteger(max)&&max>=1&&max<=3);
+    check(Number.isInteger(gap)&&gap>=0&&gap<=3000);
+    const A=new Map(),B=new Map(),matched=new Map();
+    let visits=0,pairTime=0;
+    for(const s of result.segments){
+      for(const c of s.a)A.set(c.num,c);
+      for(const c of s.b)B.set(c.num,c);
+      for(const a of s.a){
+        if(!matched.has(a.num))matched.set(a.num,new Map());
+        const map=matched.get(a.num);
+        for(const b of s.b){
+          check(++visits<=limits.visits,"cardLimit");
+          const ms=s.end-s.start;
+          map.set(b.num,(map.get(b.num)||0)+ms);
+          pairTime+=ms;
+        }
+      }
+    }
+    const a=[...A.values()].sort(timeOrder),b=[...B.values()].sort(timeOrder);
+    const ai=indices(a),bi=indices(b);
+    const groups=[],byId=new Map(),byKey=new Map();
+    for(const [side,cues] of [["A",a],["B",b]]){
+      for(const cue of cues)byKey.set(key(side,cue.num),cue);
+    }
+    function add(x,y,na,nb,ms){
+      check(groups.length<limits.groups,"cardLimit");
+      const left=a.slice(x,x+na),right=b.slice(y,y+nb);
+      const id=groupId(left,right);
+      const keys=[...left.map(c=>key("A",c.num)),...right.map(c=>key("B",c.num))];
+      const g={id,keys,a:left,b:right,x,y,endX:x+na-1,endY:y+nb-1,ms};
+      groups.push(g);byId.set(id,g);
+    }
+    for(const [num,map] of matched){
+      const x=ai.get(num);
+      for(const [other,amount] of map){
+        const y=bi.get(other);
+        add(x,y,1,1,amount);
+        // At most one side can contain several consecutive cues. Each
+        // fragment must itself share real time with the opposite cue.
+        for(const side of [0,1]){
+          const list=side?b:a,start=side?y:x;
+          let latest=list[start].end,sum=amount;
+          for(let j=1;j<max&&start+j<list.length;j++){
+            const next=list[start+j];
+            if(next.start>latest+gap)break;
+            const extra=side?map.get(next.num):matched.get(next.num)?.get(other);
+            if(!extra)break;
+            latest=Math.max(latest,next.end);sum+=extra;
+            add(x,y,side?1:1+j,side?1+j:1,sum);
+          }
+        }
+      }
+    }
+    return {a,b,byId,byKey,groups,options:{max,gap},pairTime,clock:result.stats.pairedMs,
+      trimmed:result.counts.trimmed,dropped:result.counts.dropped,snapped:result.counts.snapped};
+  }
+
+  const empty=Object.freeze({score:0,ways:1n,edge:null});
+  function better(p,q){
+    if(!p)return q;
+    if(!q)return p;
+    if(p.score!==q.score)return p.score>q.score?p:q;
+    return {score:p.score,ways:bounded(p.ways+q.ways),edge:p.edge};
+  }
+  // Sweep one dimension and query the best prefix in the other. Add a group
+  // only after its *end* lies strictly before the next start. Each nonempty
+  // path has a unique final group, including paths tied for first place.
+  function scan(items,reverse){
+    const sign=reverse?-1:1;
+    const left=c=>reverse?-c.g.endX:c.g.x;
+    const right=c=>reverse?-c.g.x:c.g.endX;
+    const bottom=c=>reverse?-c.g.endY:c.g.y;
+    const top=c=>reverse?-c.g.y:c.g.endY;
+    const byStart=items.slice().sort((u,v)=>left(u)-left(v)||bottom(u)-bottom(v)||right(u)-right(v)||top(u)-top(v));
+    const byEnd=items.slice().sort((u,v)=>right(u)-right(v)||top(u)-top(v)||left(u)-left(v)||bottom(u)-bottom(v));
+    const coords=[...new Set(items.flatMap(c=>[c.g.y*sign,c.g.endY*sign]))].sort((a,b)=>a-b);
+    const rank=new Map(coords.map((y,i)=>[y,i+1]));
+    const tree=new Array(coords.length+1);
+    function prefix(pos){
+      let best=empty;
+      for(let k=pos;k>0;k-=k&-k)best=better(best,tree[k]);
+      return best;
+    }
+    const field=reverse?"after":"before";
+    let index=0,best=empty;
+    for(const c of byStart){
+      while(index<byEnd.length&&right(byEnd[index])<left(c)){
+        const earlier=byEnd[index++];
+        const entry={score:earlier[field].score+earlier.g.ms,ways:earlier[field].ways,edge:earlier};
+        for(let k=rank.get(top(earlier));k<tree.length;k+=k&-k)tree[k]=better(tree[k],entry);
+      }
+      c[field]=prefix(rank.get(bottom(c))-1);
+      best=better(best,{score:c[field].score+c.g.ms,ways:c[field].ways,edge:c});
+    }
+    return best;
+  }
+
+  function band(items){
+    const best=scan(items,false);
+    const reverse=scan(items,true);
+    check(best.score===reverse.score&&best.ways===reverse.ways,"cardInvariant");
+    const plan=[];
+    for(let edge=best.edge;edge;edge=edge.before.edge)plan.push(edge);
+    plan.reverse();
+    for(const c of items){
+      c.loss=best.score-(c.before.score+c.g.ms+c.after.score);
+      c.uses=c.loss?0n:bounded(c.before.ways*c.after.ways);
+      c.before=c.after=null;
+    }
+    return {items,plan,score:best.score,ways:best.ways};
+  }
+  function partition(input,keep){
+    check(Array.isArray(keep)&&keep.length<=limits.decisions);
+    const fixed=[],single=new Set(),locked=new Map();
+    for(const id of keep){
+      const g=input.byId.get(id);
+      if(g)fixed.push(g);
+      else{
+        check(input.byKey.has(id),"cardPin");
+        single.add(id);
+      }
+      for(const k of g?g.keys:[id]){
+        check(!locked.has(k),"cardPin");locked.set(k,id);
+      }
+    }
+    fixed.sort((g,h)=>g.x-h.x);
+    for(let i=1;i<fixed.length;i++){
+      const left=fixed[i-1],right=fixed[i];
+      check(left.endX<right.x&&left.endY<right.y,"cardPin");
+    }
+    const parts=Array.from({length:fixed.length+1},()=>[]);
+    for(const g of input.groups){
+      if(g.keys.some(k=>single.has(k)))continue;
+      let lo=0,hi=fixed.length;
+      while(lo<hi){
+        const mid=(lo+hi)>>1;
+        if(fixed[mid].endX<g.x)lo=mid+1;else hi=mid;
+      }
+      const next=fixed[lo],prior=fixed[lo-1];
+      if(next&&(g.endX>=next.x||g.endY>=next.y))continue;
+      if(prior&&g.y<=prior.endY)continue;
+      parts[lo].push({g});
+    }
+    return {fixed,parts,locked};
+  }
+  function solve(input,keep=[]){
+    const {fixed,parts,locked}=partition(input,keep);
+    const bands=parts.map(band);
+    const ways=bands.reduce((n,p)=>bounded(n*p.ways),1n);
+    const plan=[],byCue=new Map(),groups=new Map();
+    let score=0;
+    for(const [key,cue] of input.byKey)byCue.set(key,{key,cue,options:[],unmatched:ways,chosen:null,pin:locked.get(key)||null});
+    function offer(entry){
+      groups.set(entry.g.id,entry);
+      for(const k of entry.g.keys){
+        const c=byCue.get(k);
+        c.options.push(entry);c.unmatched-=entry.uses;
+        check(c.unmatched>=0n,"cardInvariant");
+      }
+    }
+    for(const [i,p] of bands.entries()){
+      const outside=ways/p.ways;
+      score+=p.score;
+      for(const e of p.items){e.uses*=outside;offer(e);}
+      plan.push(...p.plan);
+      const g=fixed[i];
+      if(g){
+        const pin={g,loss:0,uses:ways,fixed:true};offer(pin);plan.push(pin);score+=g.ms;
+      }
+    }
+    for(const e of plan)for(const k of e.g.keys)byCue.get(k).chosen=e;
+    const singles=[],ambiguous=[],stable=[];
+    for(const c of byCue.values()){
+      if(!c.chosen)singles.push(c);
+      if(c.unmatched===ways)c.state="single";
+      else if(c.chosen?.uses===ways)c.state="fixed";
+      else{c.state="choice";ambiguous.push(c);}
+    }
+    // The closest distinct plan either omits one selected, unlocked group
+    // or contains at least one group outside the displayed plan.
+    const ids=new Set(plan.map(e=>e.g.id));
+    let margin=Infinity;
+    for(const e of groups.values()){
+      if(!ids.has(e.g.id))margin=Math.min(margin,e.loss);
+      else{
+        if(!e.fixed)margin=Math.min(margin,e.g.ms);
+        if(e.uses===ways)stable.push(e);
+      }
+    }
+    check((ways>1n)===(margin===0),"cardInvariant");
+    return {input,keep:keep.slice(),plan,stable,byCue,groups,score,ways,singles,ambiguous,
+      margin:Number.isFinite(margin)?margin:null};
+  }
+
+  // For one selected cue, force it out and recompute a single optimum. This
+  // includes the alternative where the cue is omitted from all study cards.
+  function choices(model,id){
+    const cue=model.byCue.get(id);
+    check(cue,"cardPin");
+    const list=cue.options.map(e=>({id:e.g.id,g:e.g,loss:e.loss,uses:e.uses}));
+    if(!cue.pin||cue.pin===id){
+      const loss=cue.unmatched?0:model.score-solve(model.input,[...model.keep,id]).score;
+      list.push({id,g:null,loss,uses:cue.unmatched});
+    }
+    list.sort((x,y)=>x.loss-y.loss||Number(!!y.g)-Number(!!x.g)||(x.id<y.id?-1:x.id===y.id?0:1));
+    return list;
+  }
+  return Object.freeze({prepare,solve,choices,limits});
+})();
+if(typeof module!=="undefined"&&module.exports)module.exports=PhraseMatching;
+</script>
+<script id="cardsEngine">
+/* Study exports are separate from the timing-exact SRT/VTT output. */
+"use strict";
+const StudyCards=((match,stamp)=>{
+  const limit=32*1024*1024;
+  const size=s=>{if(s.length>limit)throw Error("cardLimit");return s;};
+  function example(delta=0){
+    if(!Number.isInteger(delta)||Math.abs(delta)>500)throw Error("cardOption");
+    const time=stamp(3500+delta);
+    return [
+      "1\n00:00:01,000 --> 00:00:03,000\nCan I borrow the blue bike?\n\n"+
+      "2\n00:00:03,000 --> 00:00:04,000\nSure.\n\n"+
+      "3\n00:00:04,000 --> 00:00:06,000\nBring it back by six.\n",
+      "WEBVTT\n\n00:00:01.000 --> "+time+"\n蓝色那辆车能借我吗？\n\n"+
+      time+" --> 00:00:06.000\n行。六点前还回来。\n"
+    ];
+  }
+  function repeated(){
+    return [
+      "1\n00:00:10,000 --> 00:00:12,800\nI fixed the bell.\n\n"+
+      "2\n00:00:13,000 --> 00:00:14,000\nThanks!\n\n"+
+      "3\n00:00:15,000 --> 00:00:16,500\n[The bell rings]\n\n"+
+      "4\n00:00:17,000 --> 00:00:18,000\nThanks!\n",
+      "WEBVTT\n\n00:00:10.000 --> 00:00:11.500\n车铃\n\n"+
+      "00:00:11.500 --> 00:00:12.800\n我修好了。\n\n"+
+      "00:00:13.000 --> 00:00:14.000\n谢谢！\n\n00:00:17.000 --> 00:00:18.000\n多谢！\n"
+    ];
+  }
+  function analyze(result,options={}){
+    return match.solve(match.prepare(result,options),options.keep||[]);
+  }
+  const span=cues=>({start:Math.min(...cues.map(c=>c.start)),end:Math.max(...cues.map(c=>c.end))});
+  function review(model){
+    const {input,ways,keep,score,ambiguous,stable,plan,singles,margin}=model;
+    const stableIds=new Set(stable.map(e=>e.g.id));
+    const ties=[];
+    let budget=0;
+    for(const e of model.groups.values()){
+      if(!e.uses||e.uses===ways)continue;
+      const count=String(e.uses);
+      budget+=count.length;
+      if(budget>6000000)throw Error("cardLimit");
+      ties.push({group:e.g.id,uses:count});
+    }
+    return {
+      format:"subtitle-weaver/cards-1",unit:"ms",
+      cues:[input.a.length,input.b.length],adjusted:{trimmed:input.trimmed,dropped:input.dropped,snapped:input.snapped},
+      options:input.options,keep,sharedClock:input.clock,pairTime:input.pairTime,score,margin,
+      ways:String(ways),stable:stable.length,choiceCues:ambiguous.map(c=>c.key),
+      alternatives:ties,
+      example:plan.map(e=>({group:e.g.id,stable:stableIds.has(e.g.id),overlap:e.g.ms,
+        a:span(e.g.a),b:span(e.g.b)})),
+      unpairedInExample:singles.map(c=>c.key),
+      alwaysUnpaired:singles.filter(c=>c.unmatched===ways).map(c=>c.key)
+    };
+  }
+  function json(model){return size(JSON.stringify(review(model),null,2)+"\n");}
+  // Anki treats [sound:...], LaTeX and cloze markers specially. The only
+  // HTML emitted by the exporter consists of our own fixed field markup.
+  function escape(s){
+    return s.replace(/[&<>"'\t\[\]{}\\]/g,c=>"&#"+c.charCodeAt(0)+";").replace(/\r\n?|\n/g,"<br>");
+  }
+  function field(side,cues,label){
+    const ref=cues.map(c=>side+c.num).join(" + ")+" · "+stamp(cues[0].start);
+    const tag=label?escape(label)+" · ":"";
+    return "<span>"+cues.map(c=>escape(c.body)).join("<br>")+"</span><br><small>"+tag+ref+"</small>";
+  }
+  function anki(model,{flip=false,stableOnly=false,label=""}={}){
+    if(typeof label!=="string"||label.length>80||/[\u0000-\u001f\u007f]/.test(label))throw Error("cardOption");
+    label=label.trim();
+    if(model.ways!==1n&&!stableOnly)throw Error("cardChoice");
+    const entries=stableOnly?model.stable:model.plan;
+    if(!entries.length)throw Error("cardEmpty");
+    const lines=["#separator:Tab","#html:true","#columns:Front\tBack"];
+    let units=0;
+    for(const {g} of entries){
+      const left=field("A",g.a,label),right=field("B",g.b,label);
+      units+=left.length+right.length+2;
+      if(units>limit)throw Error("cardLimit");
+      lines.push(flip?right+"\t"+left:left+"\t"+right);
+    }
+    return size(lines.join("\n")+"\n");
+  }
+  return Object.freeze({analyze,review,json,anki,example,repeated,choices:match.choices,prepare:match.prepare,solve:match.solve});
+})(...(typeof module!=="undefined"&&module.exports?[require("./phrase-matching.cjs"),require("./timing.cjs").clock]:
+  [PhraseMatching,clock]));
+if(typeof module!=="undefined"&&module.exports)module.exports=StudyCards;
+</script>
+<script id="studyApp">
+"use strict";
+// The surrounding page owns the tracks, timing edits and file read serial.
+// Only build the phrase graph when its view is opened.
+function setupStudy(){
+  const S=StudyCards,pick=(en,cn)=>zh?cn:en;
+  const words={
+    timingMode:["Timing","时间轴"],cards:["Study cards","学习卡片"],jump:["Make study cards →","用当前字幕制卡 →"],
+    title:["Pair subtitles for Anki","把双语字幕做成 Anki 卡片"],
+    intro:["Review the phrases that timing alone cannot settle. Practise here or save a deck locally.","找出仅凭时间难以配对的台词，逐句核对、试背，再导入 Anki。"],
+    load:["Open two tracks","打开两份字幕"],clear:["Clear","清空"],bike:["Borrow a bike","借自行车"],
+    repeat:["Two thank-yous","两句谢谢"],lake:["At the lake","湖边对话"],
+    timing:["Adjust timing","校准时间轴"],saveA:["↓ A · SRT","↓ A 轨 SRT"],saveCase:["↓ B · VTT","↓ B 轨 VTT"],
+    waiting:["Choose a sample or drop two UTF-8 subtitle files together. You can also paste them in Timing.","选择示例，或同时拖入两份 UTF-8 字幕。也可在时间轴界面分别粘贴。"],
+    boundary:["Move the cut in B","调整 B 轨分界"],zero:["Middle","正中"],
+    undo:["Undo","撤销"],unlock:["Clear locks","全部解锁"],more:["Show more","显示更多"],
+    limits:["Locking a choice recalculates the whole sequence. The cost is the change in the best total overlap.","锁定后重新计算整段对话。损失表示锁定后全局最优的重叠总分减少了多少。"],
+    practice:["Try a card","试背"],flip:["Swap sides","交换正反面"],answer:["Show answer","查看答案"],
+    previous:["← Back","← 上一张"],next:["Next →","下一张 →"],
+    anki:["↓ Anki TSV","↓ Anki 表格"],json:["↓ Pairs JSON","↓ 配对 JSON"],
+    import:["Import into Anki","如何导入 Anki"],
+    howAnki:["In Anki Desktop, choose File → Import. Use a Basic note type, tab separator and HTML enabled. Map the first column to Front and the second to Back. Inspect the preview before importing.","在 Anki 桌面版选择「文件 → 导入」。使用基础笔记类型和制表符分隔，允许 HTML。第一列映射到正面，第二列映射到背面，导入前检查预览。"],
+    importNote:["Cards include the subtitle text, cue numbers and start times. Use a distinct label per lesson so repeated phrases at the same time in another file stay separate. Reuse that label when updating. Check Anki’s duplicate policy before replacing notes.","卡片含台词、编号和起始时间。每课使用不同的标签，避免不同文件中恰好同位置的相同台词被合并。更新时沿用原标签，替换笔记前检查 Anki 的重复项处理选项。"],
+    lesson:["Lesson label (optional)","课程标签（可选）"],index:["Review every cue","逐条核对"],show:["Filter","筛选"],
+    prevPage:["← Previous","← 上一页"],nextPage:["Next →","下一页 →"],search:["Text or cue ID","台词或编号"],
+    all:["All","全部"],choice:["Tied","待定"],single:["Unpaired","未配对"],fixed:["Stable","一致"],locked:["Locked","已锁定"],
+    rules:["Pairing rules","分组规则"],maximum:["Max cues per side","每侧最多条数"],gap:["Max pause","最大停顿"],
+    scope:["Each group has just one cue on at least one side. Every joined fragment must overlap that cue. Timing and rule changes clear your locks.","一侧只能有一条字幕，另一侧可合并连续的多条，每条都必须与对侧有时间交集。修改时间轴或分组规则会清空锁定。"],
+    method:["What does “stable” mean?","怎样算「一致」？"],
+    scoring:["Groups stay in order, without reusing cues. A plan scores the sum of A/B intersections inside its groups, in milliseconds. With overlapping cues on one track, the same instant can count more than once. The bilingual percentage counts each visible instant once.","配对顺序与时间轴一致，每条字幕只用一次。总分是组内所有 A/B 交集的毫秒数之和。同轨字幕同时出现时，同一毫秒可能多次计分。双语覆盖率按有字幕的播放时长计算，每毫秒只计一次。"],
+    ties:["Stable groups occur in every highest-scoring plan under the current rules and locks. A lead measures the score difference to the next distinct plan. Even a unique best plan may pair the wrong words. Judge the meaning yourself.","「一致」表示在当前规则与锁定条件下，所有最优方案都包含这一组。「领先」表示得分与次优方案的差值。即使只有一个最优方案，也请核对语义。"],
+    singleNote:["Ties show one possible deck. An unpaired cue in that preview may be paired in another equally good plan. The JSON contains times, choices and original cue positions, without subtitle text, lesson labels or file names.","存在并列时只预览其中一个方案，预览中落单的台词在其他并列方案里可能有配对。JSON 只记录时间、选择和字幕原序号，不含台词、课程标签或文件名。"],
+    pairPlease:["Select exactly two subtitle files together.","请同时选择两份字幕文件。"],
+    cardLimit:["The card limits were reached. Try one cue per side or a shorter section. The timing view can still be used.","超出制卡规模限制。请尝试每侧一条，或缩短片段。时间轴仍可使用。"],
+    cardPin:["This choice conflicts with an existing lock. Unlock it and try again.","此选择与已有锁定冲突。请先解除相关锁定。"],
+    cardOption:["Check the grouping rules or remove control characters from the lesson label.","请检查分组参数，或删除课程标签里的控制字符。"],
+    cardEmpty:["No paired cues to export.","没有可导出的配对。"],cardChoice:["Resolve the ties first.","请先处理并列选择。"],
+    problem:["Unable to verify the pairings. Reload the files or use a shorter section.","无法验证配对，请重新导入或尝试更短的片段。"]
+  };
+  const w=k=>pick(...words[k]);
+  const set=(id,text)=>{$(id).textContent=text;};
+  const press=(item,value)=>item.setAttribute("aria-pressed",String(value));
+  const show=(id,value)=>{$(id).hidden=!value;};
+  const btn=(label,action,cls)=>{
+    const button=el("button",cls,label);button.type="button";button.onclick=action;return button;
+  };
+  const phrase=cues=>cues.map(c=>c.body).join("\n");
+  const count=n=>{const s=String(n);return s.length<9?s:pick(s.length+" digits",s.length+" 位数");};
+  const fmt=n=>n.toLocaleString(zh?"zh-CN":"en-US");
+  const ms=n=>fmt(n)+" ms";
+  const label=(n,en,cn)=>zh?fmt(n)+cn:fmt(n)+" "+en+(n===1?"":"s");
+  const bodyLimit=str=>str.length>350?str.slice(0,347)+"…":str;
+  // Give long, scrollable subtitles their own keyboard stop when needed.
+  const reading=new ResizeObserver(entries=>{
+    for(const {target} of entries)target.tabIndex=target.scrollHeight>target.clientHeight+1?0:-1;
+  });
+  function observeLines(){
+    reading.disconnect();
+    for(const line of $("studyView").querySelectorAll("#focusText,.choiceLine,#frontText,#backText"))reading.observe(line);
+  }
+  const active=()=>!$("studyView").hidden;
+  let model=null,source=null,rules="",focus="",offered=null,lesson=null,fail=null;
+  let position=0,reverse=false,revealed=false,optionCount=8,offset=0,allRows=[];
+  const pageSize=14;
+  function localize(){
+    document.querySelectorAll("[data-c]").forEach(n=>{n.textContent=w(n.dataset.c);});
+    set("studyTitle",w("title"));
+    $("cueQuery").placeholder=w("search");$("cueQuery").setAttribute("aria-label",w("search"));
+    const previous=$("cueFilter").value||"all";
+    $("cueFilter").replaceChildren();
+    for(const name of ["all","choice","single","fixed","locked"]){
+      const option=el("option",null,w(name));option.value=name;$("cueFilter").append(option);
+    }
+    $("cueFilter").value=previous;
+    press($("toCards"),active());press($("toWeave"),!active());
+    for(const [key,id] of [["bike","caseBike"],["lake","caseLake"],["thanks","caseRepeat"]])
+      press($(id),lesson?.key===key);
+    for(const id of ["saveA","caseSave"])show(id,lesson);
+  }
+  function message(err,prefix=""){
+    const detail=Object.hasOwn(words,err.message)?w(err.message):prefix?issue(err):w("problem");
+    set("studyError",prefix+detail);show("studyError",true);
+  }
+  function forget(){
+    reading.disconnect();
+    model=offered=null;focus="";position=offset=0;allRows=[];revealed=false;optionCount=8;
+    $("cueQuery").value="";$("cueFilter").value="all";$("allOptions").open=false;
+    for(const id of ["cardTracks","topChoices","otherChoices","cardLocks","cueRows","cardStats",
+        "cardLabel","cardHeadline","cardDescription","focusTitle","focusText","whyHere","frontText","backText",
+        "faceIndex","faceStatus","frontTime","backTime","saveHint","checkGroup","indexNote","cardTrackHint",
+        "cueRange","moreOptions","sceneStart","sceneEnd","splitTime"])$(id).replaceChildren();
+    for(const id of ["getAnki","getStable","getGroups","cardPrev","cardNext","showAnswer"])$(id).disabled=true;
+    show("studyContent",false);
+  }
+  function sync(){
+    const changed=source?.[0]!==tracks[0]||source?.[1]!==tracks[1];
+    const ruleKey=JSON.stringify([result&&config,$("groupSize").value,$("groupGap").value]);
+    if(changed||ruleKey!==rules||!result)forget();
+    if(changed){
+      source=tracks.slice();$("lessonKey").value="";$("ankiHelp").open=false;
+      if(!demo||lesson?.track!==tracks[0]){
+        const lake=demo&&tracks[0]?.name==="lake-en.srt";
+        lesson=lake?{key:"lake",pair:samples,track:tracks[0]}:null;
+      }
+    }
+    rules=ruleKey;
+    localize();
+    set("studyError","");show("studyError",false);
+    show("studyWaiting",!result);
+    if(!active())return;
+    if(fail){
+      if(fail.busy){set("studyWaiting",t("reading"));return;}
+      message(fail.error,fail.prefix);
+    }
+    if(!result){
+      if(tracks.every(Boolean)&&$("error").textContent){
+        set("studyError",$("error").textContent);show("studyError",true);
+      }
+      return;
+    }
+    try{
+      if(!model){
+        model=S.analyze(result,{max:Number($("groupSize").value),gap:Number($("groupGap").value)});
+        allRows=Array.from(model.byCue.values()).sort((a,b)=>a.cue.start-b.cue.start||a.key.charCodeAt(0)-b.key.charCodeAt(0)||a.cue.num-b.cue.num);
+        const initial=lesson?.key==="bike"?"A2":lesson?.key==="thanks"?"A2":lesson?.key==="lake"?"A3":"";
+        focus=model.byCue.has(initial)?initial:model.ambiguous[0]?.key||model.plan[0]?.g.keys[0]||allRows[0].key;
+        setPosition();
+      }
+      display();
+    }catch(err){forget();message(err);}
+  }
+  function currentBike(){
+    return lesson?.key==="bike"&&config.scale===1&&config.offset===0&&!config.tolerance;
+  }
+  function demoPair(key,delta=0,reset=true){
+    fail=null;
+    if(reset){$("groupSize").value="3";$("groupGap").value="750";reverse=false;}
+    if(key==="lake"){loadExample();return;}
+    serial++;demo=true;flip=false;
+    const pair=key==="bike"?S.example(delta):S.repeated();
+    tracks=pair.map((str,i)=>({...readTrack(str),name:key+(i?"-zh.vtt":"-en.srt")}));
+    lesson={key,pair,delta,track:tracks[0]};
+    defaults(false);run();
+  }
+  function clear(){
+    fail=null;reverse=false;
+    $("cardFiles").value="";$("lessonKey").value="";$("clear").click();
+  }
+  async function read(fileList){
+    const files=Array.from(fileList);
+    if(!files.length)return;
+    clear();
+    const token=++serial;
+    let prefix="";
+    fail={busy:true};sync();
+    try{
+      if(files.length!==2)throw Error("pairPlease");
+      const batch=[];
+      for(const [i,file] of files.entries()){
+        prefix=i?"B · ":"A · ";
+        if(file.size>MAX_BYTES)throw Error("size");
+        const data=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+        batch.push([i,{...readTrack(data),name:file.name}]);
+      }
+      if(token!==serial)return;
+      fail=null;
+      accept(batch);
+    }catch(error){
+      if(token!==serial)return;
+      fail={error,prefix};sync();
+    }
+  }
+  function open(on,scroll=true){
+    show("weaveView",!on);show("studyView",on);
+    if(!on&&fail){serial++;fail=null;}
+    sync();
+    if(scroll)window.scrollTo({top:0,behavior:"instant"});
+  }
+  function start(){
+    const deep=/^#(cards|earlier|later|thanks|joined)(-zh)?$/.exec(location.hash);
+    if(!deep)return false;
+    zh=Boolean(deep[2]);open(true,false);
+    const key=deep[1];
+    demoPair(key==="joined"?"lake":key==="thanks"?key:"bike",key==="earlier"?-1:key==="later"?1:0);
+    return true;
+  }
+  function savePair(i){
+    if(!lesson)return;
+    save(lesson.pair[i],i?"text/vtt;charset=utf-8":"application/x-subrip;charset=utf-8",
+      lesson.key+(i?"-zh.vtt":"-en.srt"));
+  }
+  function headline(){
+    const {input,margin,ways,stable,plan,keep,score}=model;
+    const tied=ways>1n;
+    const ratio=100*result.stats.pairedMs/result.stats.showMs;
+    const cover=(ratio===100?"100":ratio>99.94?"<100":ratio>0&&ratio<.05?"<0.1":String(+ratio.toFixed(1)))+"%";
+    const groups=label(plan.length,"card"," 张卡");
+    const notes=keep.length?[label(keep.length,"lock"," 项锁定")]:[];
+    for(const [key,en,cn] of [["trimmed","trimmed"," 条裁剪"],["dropped","dropped"," 条移除"],["snapped","snapped"," 条吸附"]]){
+      if(input[key])notes.push(zh?input[key]+cn:input[key]+" "+en);
+    }
+    if(config.scale!==1||config.offset)notes.push("B × "+(+config.scale.toFixed(6))+" "+(config.offset>=0?"+":"−")+ms(+Math.abs(config.offset).toFixed(1)));
+    set("cardLabel",[pick("A / B  •  PHRASE REVIEW","A / B  •  分组检查"),...notes].join("   ·   "));
+    let title=tied?pick(count(ways)+" equally good pairings",count(ways)+" 种分组并列"):
+      plan.length?pick(groups+" in the best plan","当前方案有 "+groups):pick("No pairs to study","当前没有可配对的台词");
+    let hint=tied?pick("Select a cue to see its alternatives. Resolve the ties before saving a complete deck.","选择待定台词，核对不同分组。解决并列后即可导出完整卡组。"):
+      plan.length?pick("Check the meaning of each pair before you export. Select a cue below to compare alternatives.","导出前请核对译文。点选下方台词，可以比较其他配对。"):
+      pick("Check your locks and timing. Each pair needs some time on screen together.","检查锁定条件和时间轴。配对的两句字幕必须同时出现过。");
+    if(currentBike()&&input.options.max>1&&!keep.length){
+      title=pick("Where does “Sure.” belong?","“Sure.” 应该跟哪一句？");
+      hint=tied?pick("Both tracks are visible for all five seconds. The two best plans put “Sure.” on different cards.",
+        "这 5 秒里双语一直同屏。两种最优分组的得分相同，却把 “Sure.” 放到了不同卡片上。"):
+        pick("One millisecond broke the tie. Try the other side of the cut. The dialogue stays the same.",
+          "移动 1 毫秒就打破了平局。试试向另一侧移动，台词没变，配对却反转了。");
+    }else if(lesson?.key==="thanks"&&!keep.length){
+      hint=pick("The same “Thanks!” appears twice. Confirm both translations. The bell cue has no translation.",
+        "两句 “Thanks!” 的译法不同，用编号与时间把它们区分开。铃声单独出现，没有译文。");
+    }
+    set("cardHeadline",title);set("cardDescription",hint);
+    $("cardStats").replaceChildren();
+    for(const [n,text] of [[cover,pick("Bilingual","双语覆盖")],[count(ways),pick("Best plans","最优方案")],
+        [margin===null?"—":ms(margin),pick("Lead","领先")],[fmt(stable.length),pick("Stable cards","一致卡片")]]){
+      const div=el("div");div.append(el("strong",null,n),el("span",null,text));$("cardStats").append(div);
+    }
+    show("divider",currentBike());
+    if(currentBike()){
+      for(const [i,id] of ["earlierOne","equalSplit","laterOne"].entries())press($(id),lesson.delta===i-1);
+      set("splitTime",clock(3500+lesson.delta));
+    }
+    set("cardTrackHint",pick("Plan score ","方案总分 ")+ms(score)+" · "+
+      pick("Select a cue to compare","点选任一句比较"));
+  }
+  function timeline(){
+    const {a,b}=model.input,target=model.byCue.get(focus).cue;
+    let lo=Infinity,hi=0;
+    for(const list of [a,b])for(const c of list){lo=Math.min(lo,c.start);hi=Math.max(hi,c.end);}
+    if(hi-lo>18500){
+      const extra=Math.max(1800,Math.floor((14000-target.end+target.start)/2));
+      lo=Math.max(lo,target.start-extra);hi=Math.min(hi,target.end+extra);
+    }
+    set("sceneStart",clock(lo));set("sceneEnd",clock(hi));$("cardTracks").replaceChildren();
+    for(const [side,cues] of [["A",a],["B",b]]){
+      const row=el("div","cardTrack"),space=el("div","trackSpace");
+      row.append(el("b",null,side),space);$("cardTracks").append(row);
+      // Keep separate lanes for simultaneous cues. A dense passage can
+      // always be navigated using the searchable chronological index.
+      const ends=[];
+      let omitted=false;
+      const visible=cues.filter(c=>c.start<hi&&c.end>lo);
+      if(focus[0]===side&&visible.length>20){
+        const at=visible.indexOf(target);
+        visible.splice(0,Math.max(0,at-10));
+        omitted=true;
+      }
+      for(const cue of visible.slice(0,28)){
+        const key=side+cue.num;
+        let lane=ends.findIndex(n=>n<=cue.start);
+        if(lane<0)lane=ends.length;
+        if(lane>=3&&key!==focus){omitted=true;continue;}
+        ends[lane]=cue.end;
+        const start=(Math.max(lo,cue.start)-lo)/(hi-lo)*100;
+        const width=(Math.min(hi,cue.end)-lo)/(hi-lo)*100-start;
+        const title=key+" · "+clock(cue.start)+" – "+clock(cue.end)+" · "+bodyLimit(cue.body);
+        const button=btn("",()=>select(key,false,"scene"),width<11?"brief tiny":width<17?"brief":"");
+        press(button,key===focus);
+        button.title=title;
+        button.setAttribute("aria-description",clock(cue.start)+" – "+clock(cue.end));
+        button.dataset.cue=key;
+        button.append(el("b",null,key)," ",el("span",null,bodyLimit(cue.body)));
+        button.style.left=start+"%";button.style.width="max(1px, calc("+width+"% - 3px))";
+        button.style.top=lane*46+"px";space.append(button);
+      }
+      if(visible.length>28||omitted)row.firstChild.textContent=side+"…";
+      space.style.height=Math.max(1,ends.length)*46-3+"px";
+    }
+  }
+  function setPosition(){
+    const chosen=model.byCue.get(focus)?.chosen;
+    position=chosen?model.plan.indexOf(chosen):0;
+    revealed=false;
+  }
+  function select(key,scroll=false,origin=""){
+    if(!model?.byCue.has(key))return;
+    focus=key;offered=null;optionCount=8;$("allOptions").open=false;
+    setPosition();
+    display();
+    if(scroll){
+      $("focusTitle").focus({preventScroll:true});
+      $("placement").scrollIntoView({block:"start"});
+    }else if(origin==="scene"){
+      $("cardTracks").querySelector('[data-cue="'+key+'"]')?.focus({preventScroll:true});
+    }
+  }
+  function lock(next){
+    try{
+      const updated=S.solve(model.input,next);
+      model=updated;offered=null;optionCount=8;$("allOptions").open=false;
+      allRows=allRows.map(c=>model.byCue.get(c.key));offset=0;
+      setPosition();display();
+      $("focusTitle").focus({preventScroll:true});
+    }catch(err){message(err);}
+  }
+  const remove=id=>lock(model.keep.filter(x=>x!==id));
+  function choiceBox(option){
+    const {id,g,loss,uses}=option,locked=model.keep.includes(id);
+    const box=el("article","choiceBox"+(locked?" fixedChoice":""));
+    const head=el("div","bar"),cost=el("div","cost");
+    const title=g?id:pick("Leave "+id+" out",id+" 不配对");
+    const action=btn(locked?pick("Unlock","解锁"):pick("Lock","锁定"),
+      ()=>locked?remove(id):lock([...model.keep,id]),locked?"":"main");
+    action.dataset.group=id;action.setAttribute("aria-label",action.textContent+" · "+title);
+    head.append(el("h3",null,title),action);
+    cost.append(el("b",loss?"lost":"",loss?pick("Lose ","损失 ")+ms(loss):
+      locked?w("locked"):uses===model.ways?pick("All best plans","所有最优方案"):pick("Tied for best","并列最优")),
+      el("span",null,g?pick("Group ","本组 ")+ms(g.ms):pick("No study card","不生成卡片")));
+    if(uses&&model.ways>1n)cost.append(el("span",null,count(uses)+" / "+count(model.ways)));
+    box.append(head,cost);
+    if(g)for(const [side,cues] of [["A",g.a],["B",g.b]]){
+      const line=el("div","choiceLine");
+      const body=el("span",null,phrase(cues));body.dir="auto";
+      line.append(el("span","tag "+side.toLowerCase(),side),body);
+      box.append(line);
+    }
+    return box;
+  }
+  function remaining(){
+    $("otherChoices").replaceChildren(...offered.slice(2,2+optionCount).map(choiceBox));
+    show("nextOptions",2+optionCount<offered.length);observeLines();
+  }
+  function choices(){
+    const item=model.byCue.get(focus),{cue,pin}=item;
+    if(!offered)offered=S.choices(model,focus);
+    set("focusTitle",pick("Review ","核对 ")+focus);
+    set("focusText",cue.body);
+    set("whyHere",[clock(cue.start)+" – "+clock(cue.end),w(pin?"locked":item.state),label(offered.length,"option"," 个选择")].join(" · "));
+    $("topChoices").replaceChildren(...offered.slice(0,2).map(choiceBox));
+    const extra=offered.length-2;
+    show("allOptions",extra>0);
+    set("moreOptions",extra>0?pick("Other options","其他选择")+" ("+extra+")":"");
+    $("otherChoices").replaceChildren();
+    if(extra>0&&$("allOptions").open)remaining();
+    $("cardUndo").disabled=$("cardUnlock").disabled=!model.keep.length;
+    $("cardLocks").replaceChildren();
+    // Keep long lock lists bounded. Every lock is also reachable via the index.
+    for(const id of model.keep.slice(-10)){
+      const cancel=btn(id+" ×",()=>remove(id));cancel.setAttribute("aria-label",pick("Unlock ","解除 ")+id);
+      $("cardLocks").append(cancel);
+    }
+    if(model.keep.length>10)$("cardLocks").append(el("span","meta",pick("Last 10 locks","显示最近 10 项")));
+  }
+  function practice(){
+    const item=model.plan[position];
+    const tied=model.ways>1n;
+    const uncertain=item&&item.uses!==model.ways;
+    press($("cardFlip"),reverse);
+    $("cardFlip").disabled=!item;
+    $("cardFace").classList.toggle("previewChoice",!!uncertain);
+    set("faceIndex",item?fmt(position+1)+" / "+fmt(model.plan.length):"0 / 0");
+    set("faceStatus",item?(uncertain?pick("One possible pairing","并列方案预览"):item.fixed?w("locked"):w("fixed")):"");
+    $("cardPrev").disabled=position<1;$("cardNext").disabled=position+1>=model.plan.length;
+    $("checkGroup").disabled=!item;set("checkGroup",item?.g.id||"—");
+    set("frontText",item?phrase(reverse?item.g.b:item.g.a):w("cardEmpty"));
+    const marker=(side,cues)=>cues.map(c=>side+c.num).join(" + ")+" · "+clock(cues[0].start);
+    const sides=item?[marker("A",item.g.a),marker("B",item.g.b)]:["",""];
+    set("frontTime",sides[+reverse]);set("backTime",sides[+!reverse]);
+    set("backText",item&&revealed?phrase(reverse?item.g.a:item.g.b):"");
+    show("answerBox",item&&revealed);show("showAnswer",item&&!revealed);$("showAnswer").disabled=!item;
+    $("getAnki").disabled=!item||tied;
+    const partial=tied&&model.stable.length>0;
+    show("getStable",partial);$("getStable").disabled=!partial;
+    set("getStable",pick("↓ Stable only","↓ 仅导出一致项")+" ("+model.stable.length+")");
+    $("getGroups").disabled=false;
+    const direction=reverse?pick("B on front","B 轨为正面"):pick("A on front","A 轨为正面");
+    let note=!item?w("cardEmpty"):direction+" · "+(tied?
+      (zh?model.ambiguous.length+" 条字幕待定。锁定分组后再导出完整卡组。":model.ambiguous.length+" cues are tied. Lock a choice before exporting the full deck."):
+      label(model.plan.length,"card"," 张卡")+" · "+(zh?model.singles.length+" 条未配对":model.singles.length+" unpaired"));
+    set("saveHint",note+" "+pick("JSON omits the text.","JSON 不含台词。"));
+  }
+  function download(kind){
+    if(!model)return;
+    try{
+      if(kind==="json")save(S.json(model),"application/json","subtitle-pairs.json");
+      else{
+        const stableOnly=kind==="stable";
+        const data=S.anki(model,{flip:reverse,stableOnly,label:$("lessonKey").value});
+        save(data,"text/tab-separated-values;charset=utf-8",stableOnly?"study-stable.tsv":"study-cards.tsv");
+      }
+      show("studyError",false);
+    }catch(error){message(error);$("studyError").scrollIntoView({block:"center"});}
+  }
+  function index(){
+    if(!model)return;
+    const name=$("cueFilter").value;
+    const query=$("cueQuery").value.toLowerCase().trim();
+    const rows=allRows.filter(item=>(name==="all"||name===item.state||(name==="locked"&&item.pin))&&
+      (!query||item.key.toLowerCase().includes(query)||item.cue.body.toLowerCase().includes(query)));
+    if(offset>=rows.length)offset=Math.max(0,Math.floor((rows.length-1)/pageSize)*pageSize);
+    $("cueRows").replaceChildren();
+    const end=Math.min(offset+pageSize,rows.length);
+    for(const item of rows.slice(offset,end)){
+      const {cue,key}=item;
+      const row=btn("",()=>select(key,true),item.state==="choice"?"pickChoice":"");
+      press(row,key===focus);row.dataset.key=key;
+      const body=el("span",null,bodyLimit(cue.body));body.dir="auto";
+      row.append(el("b","tag "+key[0].toLowerCase(),key),body,el("small",null,w(item.pin?"locked":item.state)));
+      row.title=clock(cue.start)+" – "+clock(cue.end)+" · "+bodyLimit(cue.body);
+      $("cueRows").append(row);
+    }
+    $("cuePrev").disabled=!offset;$("cueNext").disabled=end>=rows.length;
+    set("cueRange",rows.length?(offset+1)+"–"+end+" / "+fmt(rows.length):"0");
+    const unpaired=model.singles.reduce((n,c)=>n+Number(c.unmatched===model.ways),0);
+    set("indexNote",rows.length?[
+      cueCount(allRows.length),pick("Tied ","待定 ")+fmt(model.ambiguous.length),pick("Always unpaired ","始终未配对 ")+fmt(unpaired),
+      pick("Locked groups or exclusions ","已锁定选择 ")+fmt(model.keep.length)
+    ].join(" · "):pick("Nothing matches these filters.","没有符合条件的字幕。"));
+  }
+  function display(){
+    show("studyError",false);show("studyContent",true);
+    headline();timeline();choices();practice();index();observeLines();
+  }
+  $("focusTitle").tabIndex=-1;
+  $("toCards").onclick=$("cardJump").onclick=()=>open(true);
+  $("toWeave").onclick=$("seeTiming").onclick=()=>open(false);
+  $("cardLoad").onclick=()=>$("cardFiles").click();
+  $("cardFiles").onchange=()=>read($("cardFiles").files);
+  $("cardClear").onclick=clear;
+  $("caseBike").onclick=()=>demoPair("bike");
+  $("caseRepeat").onclick=()=>demoPair("thanks");
+  $("caseLake").onclick=()=>demoPair("lake");
+  $("saveA").onclick=()=>savePair(0);$("caseSave").onclick=()=>savePair(1);
+  for(const [i,id] of ["earlierOne","equalSplit","laterOne"].entries()){
+    $(id).onclick=()=>{if(!currentBike()||lesson.delta!==i-1)demoPair("bike",i-1,false);};
+  }
+  $("allOptions").ontoggle=()=>{if(offered&&$("allOptions").open)remaining();};
+  $("nextOptions").onclick=()=>{optionCount+=8;remaining();};
+  $("cardUndo").onclick=()=>lock(model.keep.slice(0,-1));
+  $("cardUnlock").onclick=()=>lock([]);
+  $("cardFlip").onclick=()=>{reverse=!reverse;revealed=false;practice();};
+  $("showAnswer").onclick=()=>{revealed=true;practice();$("backText").tabIndex=$("backText").scrollHeight>$("backText").clientHeight+1?0:-1;$("backText").focus({preventScroll:true});};
+  $("cardPrev").onclick=()=>{position--;revealed=false;practice();};
+  $("cardNext").onclick=()=>{position++;revealed=false;practice();};
+  $("checkGroup").onclick=()=>select(model.plan[position].g.keys[0],true);
+  $("getAnki").onclick=()=>download("anki");
+  $("getStable").onclick=()=>download("stable");
+  $("getGroups").onclick=()=>download("json");
+  $("cuePrev").onclick=()=>{offset=Math.max(0,offset-pageSize);index();};
+  $("cueNext").onclick=()=>{offset+=pageSize;index();};
+  $("cueFilter").onchange=$("cueQuery").oninput=()=>{offset=0;index();};
+  $("groupSize").onchange=$("groupGap").onchange=sync;
+  return {start,active,read,sync};
+}
+</script>
 <script>
 "use strict";
 const $=s=>document.getElementById(s);
@@ -838,14 +1919,14 @@ function run(keep=false) {
     } catch (err) {error(issue(err));}
   }
   $("waiting").hidden=Boolean(result);$("results").hidden=!result;
-  for (const id of ["srt","vtt","report","order"])$(id).disabled=!result;
+  for (const id of ["srt","vtt","report","order","cardJump"])$(id).disabled=!result;
   if(!result){
     filtered=[];chosen=0;
     $("clipInfo").textContent="";$("clips").disabled=true;
     $("strip").replaceChildren();$("seek").removeAttribute("aria-valuetext");$("jump").hidden=true;
     for(const id of ["rows","captions","trackA","trackB","filter","summary","timecode","segmentNum","length","scope","from","to"])
       $(id).replaceChildren();
-    return;
+    study.sync();return;
   }
   const {stats,segments,counts}=result;
   const totals={...stats,all:segments.length,single:stats.onlyA+stats.onlyB};
@@ -867,6 +1948,7 @@ function run(keep=false) {
     const option=el("option",null,t(k)+" · "+totals[k]);option.value=k;$("filter").append(option);
   }
   filterRows(filter,oldStart);
+  study.sync();
 }
 function filterRows(mode,anchor=null) {
   if(!result)return;
@@ -1112,9 +2194,14 @@ document.addEventListener("drop",e=>{
   if(!e.dataTransfer.files.length)return;
   e.preventDefault();
   for(const i of [0,1])$("box"+i).classList.remove("hot");
-  if(!$("modal").open)readFiles(e.dataTransfer.files,e.target.closest("#box1") ? 1 : 0);
+  if($("modal").open)return;
+  if(study.active())study.read(e.dataTransfer.files);
+  else readFiles(e.dataTransfer.files,e.target.closest("#box1") ? 1 : 0);
 });
-if(location.hash==="#drift")$("watch").click();else loadExample();
+const study=setupStudy();
+if(!study.start()){
+  if(location.hash==="#drift")$("watch").click();else loadExample();
+}
 </script>
 </body>
 </html>

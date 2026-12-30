@@ -1,0 +1,169 @@
+#weaverModes{margin:0}
+#weaverModes button{padding:6px 15px;white-space:nowrap}
+#toCards[aria-pressed=true]{color:#3142a4}
+#cardJump{display:block;margin:12px 0 0;width:100%}
+#studyView{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#studyView h2{line-height:1.35;text-wrap:balance}
+#studyView button,#studyView input,#studyView select{max-width:100%}
+#studyView details{margin-top:12px;font-size:13px;line-height:1.55;color:var(--muted)}
+#studyView details p{margin-top:8px}
+#studyView summary{color:#2c45ab;font-weight:600}
+#studyView summary:hover{text-decoration:underline}
+#studyError{margin-bottom:16px}
+#studyWaiting{padding:55px 25px;text-align:center;color:var(--muted)}
+.lessonNav{margin-bottom:15px}
+#casePick{margin:0;background:#eaeef7}
+#casePick button{flex:auto;padding:6px 13px}
+#cardScene{padding:21px 25px 17px;border-radius:16px;color:white;background:linear-gradient(112deg,#182440,#1b2646 50%,#202f53)}
+#cardScene button:focus-visible{outline-color:#fff;outline-offset:2px}
+.cardClaim{flex:1 1 290px;min-width:0}
+#cardLabel{color:#ced9f8;font:570 12px/1.55 var(--mono);letter-spacing:.07em}
+#cardHeadline{margin-top:4px;font-size:clamp(20px,2vw,27px);letter-spacing:-.5px}
+#cardDescription{margin:7px 0;color:#dbe2f8;font-size:14px}
+#cardStats{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px 0;max-width:100%}
+#cardStats div{border-left:1px solid #4e5b7a;padding:0 23px;min-width:0;max-width:100%}
+#cardStats div:last-child{padding-right:0}
+#cardStats strong{display:block;font:600 22px/1.35 var(--mono);color:#fff0d4}
+#cardStats span{font-size:12px;color:#d5def7}
+#sceneInfo{margin:15px 0 5px 32px;font:12px/1.5 var(--mono);color:#c6cfe9}
+.cardTrack{position:relative;display:grid;grid-template-columns:23px minmax(0,1fr);align-items:center;gap:9px;margin:6px 0}
+.cardTrack>b{font:600 15px/1.5 var(--mono);color:#ffd392;text-align:center}
+.cardTrack:last-child>b{color:#79e1d4}
+.trackSpace{min-width:0;position:relative;background:#ffffff0d;min-height:43px;border-radius:6px}
+.trackSpace button{position:absolute;display:flex;justify-content:center;align-items:center;gap:8px;top:0;min-height:42px;padding:0 7px;max-width:100%;background:#ffda9f;color:#422805;border:1px solid #ffda9f;white-space:nowrap;font-size:14px}
+.trackSpace button[aria-pressed=true]{outline:2px solid #fff;outline-offset:1px;z-index:3}
+.trackSpace button[aria-pressed=true] b{text-decoration:underline;text-underline-offset:3px}
+.trackSpace button:hover:not(:disabled){background:#ffebc9;border-color:#ffdfa8}
+.cardTrack:last-child button{background:#97e4d8;color:#093f3b;border-color:#97e4d8}
+.cardTrack:last-child button:hover:not(:disabled){background:#c3f6ef;border-color:#d0fff9}
+.trackSpace b{font:600 12px var(--mono)}
+.trackSpace span{min-width:0;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+.trackSpace button.brief{padding:0 2px}
+.trackSpace .brief span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.trackSpace .tiny{font-size:0;min-width:0;border:0;overflow:hidden}
+.trackSpace .tiny b{font-size:0}
+.trackSpace button.tiny{padding:0}
+.cueActions{margin-top:15px}
+#divider,#divider>.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#divider,#cardTrackHint{font-size:13px;color:#d0dbf3}
+#divider>.group{gap:5px}
+#divider button{background:#2c3c63;color:#f2f6ff;border-color:#59698e;font-size:13px;padding:5px 10px;min-height:34px}
+#divider button:hover{background:#3d507f}
+#divider button[aria-pressed=true]{color:#1f3058;background:#e8efff;border-color:#e8efff}
+#splitTime{font:550 14px/1.5 var(--mono);color:#f8ebc2;margin-left:5px}
+#studyColumns{display:grid;grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:stretch}
+.cardPanel{padding:19px 22px}
+.cardPanel button,.cardPanel select,.cardPanel input{min-height:34px;font-size:13px;padding:6px 10px}
+.cardPanel .group{gap:6px}
+#focusTitle{font-size:19px}
+#focusText{margin:8px 0 5px;font-size:18px;font-weight:650;white-space:pre-wrap;unicode-bidi:plaintext;max-height:140px;overflow:auto}
+.cardHelp{font-size:13px;line-height:1.57;color:var(--muted);margin-top:7px}
+#topChoices{display:grid;gap:8px;margin-top:14px}
+.choiceBox{padding:11px 13px;border:1px solid #dce1ed;border-radius:10px;background:#f9fafe}
+.choiceBox.fixedChoice{background:#edf8f6;border-color:#abdcd1}
+.choiceBox h3{font:600 14px/1.5 var(--mono);letter-spacing:-.35px}
+.choiceBox .bar{gap:5px}
+.choiceBox .cost{display:flex;flex-wrap:wrap;gap:7px;color:var(--muted);font-size:12px;margin:4px 0 3px}
+.choiceBox .cost b{font-weight:630;color:#175e56}
+.choiceBox .cost .lost{color:#86430c}
+.choiceLine{display:flex;align-items:flex-start;gap:6px;font-size:14px;margin-top:7px;white-space:pre-wrap;max-height:143px;overflow:auto}
+.choiceLine span:last-child{unicode-bidi:plaintext}
+.choiceLine .tag{font-size:11px;padding:2px 5px;line-height:1.55;flex:none}
+#otherChoices .choiceBox,#nextOptions{margin-top:9px}
+#cardLocks{display:flex;gap:6px;flex-wrap:wrap}
+#cardLocks button{color:#105c52;border:1px solid #badbd7;background:#f1faf8;font-size:12px}
+#cardLocks:not(:empty){margin-top:13px}
+#cardFace{min-height:196px;border:1px solid #d7e0f7;background:linear-gradient(165deg,#f7f8ff,#eef2ff);border-radius:12px;padding:14px 17px 17px;margin-top:13px;text-align:center}
+#faceIndex{font:600 13px var(--mono);color:#435681}
+#faceStatus{color:#364887;font-size:12px;font-weight:600}
+#cardFace.previewChoice #faceStatus{color:#8f4b13}
+#frontText,#backText{white-space:pre-wrap;unicode-bidi:plaintext;font-weight:640;line-height:1.45;margin-top:16px;font-size:clamp(18px,1.6vw,24px);max-height:233px;overflow:auto}
+#backText{font-size:18px;color:#065b50;margin-top:0}
+#frontTime,#backTime{font:12px/1.65 var(--mono);color:#4c5e7d;margin-top:5px}
+#answerBox{border-top:1px solid #d4dced;margin-top:14px;padding-top:13px}
+#showAnswer{background:#fff;color:#263eac;margin-top:19px;border-color:#b3bfe5}
+#practiceNav{margin-top:9px;gap:6px}
+#checkGroup{font:570 13px/1.5 var(--mono)}
+.exportStudy{margin-top:16px;border-top:1px solid #e4e6ee;padding-top:16px;gap:7px;justify-content:flex-start}
+#studyView .exportStudy button{flex:auto;font-size:14px;min-height:39px}
+#lessonKey{width:100%;margin-top:6px}
+#ankiHelp label{display:block;font-size:13px;font-weight:580;color:var(--ink);margin-top:12px}
+#cardIndex,#studyRules{margin-top:16px}
+#cardIndex label,#studyRules label{font-size:13px;font-weight:590}
+#groupSize,#groupGap{font-family:var(--mono)}
+#cueQuery{width:182px}
+#cueRows{margin-top:13px;display:grid;gap:5px 10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#cueRows button{text-align:start;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0;font-weight:520;font-size:14px;line-height:1.4;min-height:42px;border-color:#e3e6ef}
+#cueRows button[aria-pressed=true]{background:#f0f3ff;border-color:#758cdf}
+#cueRows button>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext}
+#cueRows small{font-size:12px;color:#4a5e7f}
+#cueRows button.pickChoice small{color:#854311}
+#cuePager{margin-top:13px}
+#studyRules{margin-bottom:15px}
+@media(max-width:1060px){
+  .cardPanel{padding:16px}
+  #cardStats div{padding:0 15px}
+  #studyColumns{gap:12px}
+  #studyView h2{font-size:17px}
+  #studyView #cardHeadline{font-size:22px}
+}
+@media(max-width:870px){
+  #studyColumns{grid-template-columns:minmax(0,1fr)}
+  #cardScene{padding:18px 17px}
+  .cardClaim{flex-basis:100%}
+  #cardStats div:first-child{padding-left:0;border-left:0}
+  #cardStats strong{font-size:19px}
+  #weaverModes button{padding-inline:9px}
+  #weaverModes{flex:auto}
+  nav>.group .meta{display:none}
+  #cueRows{grid-template-columns:minmax(0,1fr)}
+  #divider{gap:7px}
+}
+@media(max-width:720px){
+  #weaverModes{order:4;flex-basis:100%;width:100%;grid-column:1/-1}
+  #weaverModes button{padding:5px}
+  .trackSpace button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .trackSpace button{padding:0 2px}
+  #casePick{width:100%}
+  #casePick button{flex:1;line-height:1.25;padding:6px 5px}
+  .lessonNav>.group{justify-content:space-between;width:100%;gap:6px}
+  .lessonNav button{padding-inline:7px}
+}
+@media(max-width:500px){
+  #studyColumns,#studyRules,#cardIndex{margin-top:12px}
+  #studyView .bar{gap:8px}
+  #studyView #cardHeadline{font-size:20px}
+  #studyView .intro{padding-block:17px 12px}
+  #studyView .intro h1{font-size:23px}
+  #studyView .intro p{font-size:13px}
+  #cardScene,.cardPanel{padding:14px}
+  #cardStats strong{font-size:17px}
+  #cardStats span{font-size:11px}
+  #cardStats div{padding-inline:10px}
+  #cardDescription,#divider,#cardTrackHint{font-size:12px}
+  #divider button,#practiceNav button{font-size:12px;padding-inline:7px}
+  #sceneInfo{font-size:11px;margin-left:24px}
+  .cardTrack{grid-template-columns:15px minmax(0,1fr)}
+  .trackSpace b{font-size:12px}
+  #studyView .choiceBox{padding:10px}
+  #studyView #practiceNav{gap:4px}
+  #studyView .exportStudy button{font-size:13px}
+  #cueQuery{width:100%;flex:auto}
+  #cardIndex .group{width:100%}
+  #cueFilter{flex:1}
+  #studyRules>.bar>.group{display:grid;width:100%;grid-template-columns:minmax(0,1fr) auto}
+  #studyView .choiceLine{font-size:13px}
+  #studyView .cardPanel button{min-height:36px}
+}
+@media(max-width:375px){
+  #casePick button,.lessonNav button{font-size:12px}
+  #cardStats div{padding-right:7px;padding-left:7px}
+  #cardStats strong{font-size:15px}
+  #studyView #practiceNav{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+  #studyView #practiceNav button{padding-inline:4px}
+  #studyView #checkGroup{font-size:12px}
+}
+@media(forced-colors:active){
+  #weaverModes button[aria-pressed=true],#casePick button[aria-pressed=true],#divider button[aria-pressed=true],
+  #cueRows button[aria-pressed=true]{border:2px solid Highlight}
+}

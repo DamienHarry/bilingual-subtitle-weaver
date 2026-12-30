@@ -1,0 +1,128 @@
+<div id="studyView" hidden>
+  <div class="intro bar">
+    <div><h1 id="studyTitle"></h1><p data-c="intro"></p></div>
+    <div class="group">
+      <button id="cardLoad" class="main" data-c="load"></button>
+      <input type="file" id="cardFiles" accept=".srt,.vtt,.txt" multiple hidden>
+      <button id="cardClear" data-c="clear"></button>
+    </div>
+  </div>
+  <div class="bar lessonNav">
+    <div class="switch" id="casePick">
+      <button id="caseBike" data-c="bike"></button>
+      <button id="caseRepeat" data-c="repeat"></button>
+      <button id="caseLake" data-c="lake"></button>
+    </div>
+    <div class="group">
+      <button id="seeTiming" class="plain" data-c="timing"></button>
+      <button id="saveA" data-c="saveA"></button>
+      <button id="caseSave" data-c="saveCase"></button>
+    </div>
+  </div>
+  <div id="studyError" class="alert" role="alert" hidden></div>
+  <div id="studyWaiting" class="panel" data-c="waiting" hidden></div>
+  <div id="studyContent" hidden>
+    <section id="cardScene">
+      <div class="bar">
+        <div class="cardClaim"><div id="cardLabel"></div><h2 id="cardHeadline" aria-live="polite"></h2></div>
+        <div id="cardStats"></div>
+      </div>
+      <p id="cardDescription"></p>
+      <div id="sceneInfo" class="bar"><span id="sceneStart"></span><span id="sceneEnd"></span></div>
+      <div id="cardTracks"></div>
+      <div class="bar cueActions">
+        <div id="divider">
+          <span data-c="boundary"></span>
+          <div class="group">
+            <button id="earlierOne">−1 ms</button>
+            <button id="equalSplit" data-c="zero"></button>
+            <button id="laterOne">+1 ms</button>
+            <output id="splitTime"></output>
+          </div>
+        </div>
+        <p id="cardTrackHint"></p>
+      </div>
+    </section>
+    <div id="studyColumns">
+      <section class="panel cardPanel" id="placement">
+        <div class="bar">
+          <h2 id="focusTitle"></h2>
+          <div class="group">
+            <button id="cardUndo" data-c="undo"></button>
+            <button id="cardUnlock" data-c="unlock"></button>
+          </div>
+        </div>
+        <div id="focusText" dir="auto"></div>
+        <p id="whyHere" class="cardHelp"></p>
+        <div id="topChoices"></div>
+        <details id="allOptions" hidden>
+          <summary id="moreOptions"></summary>
+          <div id="otherChoices"></div>
+          <button id="nextOptions" data-c="more"></button>
+        </details>
+        <div id="cardLocks"></div>
+        <p class="cardHelp" data-c="limits"></p>
+      </section>
+      <section class="panel cardPanel" id="practice">
+        <div class="bar">
+          <h2 data-c="practice"></h2>
+          <button id="cardFlip" data-c="flip"></button>
+        </div>
+        <div id="cardFace">
+          <div class="bar cardLabel"><span id="faceIndex"></span><span id="faceStatus"></span></div>
+          <p id="frontText" dir="auto"></p><p id="frontTime"></p>
+          <button id="showAnswer" data-c="answer"></button>
+          <div id="answerBox" hidden>
+            <p id="backText" dir="auto"></p><p id="backTime"></p>
+          </div>
+        </div>
+        <div class="bar" id="practiceNav">
+          <button id="cardPrev" data-c="previous"></button>
+          <button class="plain" id="checkGroup"></button>
+          <button id="cardNext" data-c="next"></button>
+        </div>
+        <div class="bar exportStudy">
+          <button id="getAnki" class="main" data-c="anki"></button>
+          <button id="getStable"></button>
+          <button id="getGroups" data-c="json"></button>
+        </div>
+        <p class="cardHelp" id="saveHint" role="status"></p>
+        <details id="ankiHelp">
+          <summary data-c="import"></summary>
+          <p data-c="howAnki"></p><p data-c="importNote"></p>
+          <label for="lessonKey" data-c="lesson"></label>
+          <input type="text" id="lessonKey" maxlength="80" autocomplete="off" spellcheck="false">
+        </details>
+      </section>
+    </div>
+    <section class="panel cardPanel" id="cardIndex">
+      <div class="bar">
+        <h2 data-c="index"></h2>
+        <div class="group"><label for="cueFilter" data-c="show"></label><select id="cueFilter"></select>
+          <input id="cueQuery" type="search" maxlength="120" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <p class="cardHelp" id="indexNote"></p>
+      <div id="cueRows"></div>
+      <div class="bar" id="cuePager">
+        <button id="cuePrev" data-c="prevPage"></button><span class="meta" id="cueRange"></span>
+        <button id="cueNext" data-c="nextPage"></button>
+      </div>
+    </section>
+  </div>
+  <section class="panel cardPanel" id="studyRules">
+      <div class="bar">
+        <h2 data-c="rules"></h2>
+        <div class="group">
+          <label for="groupSize" data-c="maximum"></label>
+          <select id="groupSize"><option>1</option><option>2</option><option selected>3</option></select>
+          <label for="groupGap" data-c="gap"></label>
+          <select id="groupGap"><option value="0">0 ms</option><option value="250">250 ms</option>
+            <option value="750" selected>750 ms</option><option value="1500">1,500 ms</option><option value="3000">3,000 ms</option></select>
+        </div>
+      </div>
+      <p class="cardHelp" data-c="scope"></p>
+      <details><summary data-c="method"></summary>
+        <p data-c="scoring"></p><p data-c="ties"></p><p data-c="singleNote"></p>
+      </details>
+  </section>
+</div>
