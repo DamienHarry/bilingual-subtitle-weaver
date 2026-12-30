@@ -1,6 +1,6 @@
 # Correct a subtitle you already study
 
-[Try the example](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#en) · [Save the offline page](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/updates.html) · [Make study cards](cards.md) · [中文操作](#chinese-updates)
+[Try the example](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#en) · [Save the offline page](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.3.0/updates.html) · [Make study cards](cards.md) · [中文操作](#chinese-updates)
 
 You imported a lesson last week. The two speakers both say “Thanks!” Now you want the first reply to read “Thank you!” and the second card has a reminder you typed in Anki.
 
@@ -50,7 +50,7 @@ Switch to **Reorder the export**. The same totals now mean the original candidat
 
 ## Terminal and reproducible test
 
-The standalone [counts tool](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/updates.cjs) needs Node.js 18 or later. It only prints JSON counts, with exit code 2 for a read or input error. It never writes an import.
+The standalone [counts tool](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.3.0/updates.cjs) needs Node.js 18 or later. It only prints JSON counts, with exit code 2 for a read or input error. It never writes an import.
 
 ```sh
 node updates.cjs --demo
@@ -71,7 +71,7 @@ To reproduce, install `anki==26.11` in a separate Python environment and run `py
 
 ## <a name="chinese-updates"></a>修订已经学过的卡片
 
-[打开中文示例](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#zh) · [离线页面](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/updates.html) · [如何制卡](cards.md#cn-cards)
+[打开中文示例](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#zh) · [离线页面](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.3.0/updates.html) · [如何制卡](cards.md#cn-cards)
 
 [试一下笔记重建](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#identity-zh)，切换「删掉再新建」和「仅调换顺序」。两者的统计都是 1 / 1 / 1，但前者会让旧修订指向已删除的笔记。
 

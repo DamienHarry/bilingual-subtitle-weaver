@@ -2,13 +2,13 @@
 
 **Merge SRT and WebVTT by time, even when two languages split the dialogue differently.** Check a fixed offset or a playback rate change, then preview the result before applying it. Keep both languages in one file, make an edit list or create Anki cards after resolving ambiguous phrases. Works offline in a browser or with Node.js.
 
-[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [**Download HTML · v1.2.0**](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/bilingual-subtitle-weaver.html) · [Correct my Anki cards](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#en) · [Try the drift demo](https://damienharry.github.io/bilingual-subtitle-weaver/#drift) · [Try Anki cards](https://damienharry.github.io/bilingual-subtitle-weaver/#cards) · [Command line](#command-line) · [Current source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#chinese-guide) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
+[**Try the bilingual demo**](https://damienharry.github.io/bilingual-subtitle-weaver/) · [**Download HTML · v1.3.0**](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.3.0/bilingual-subtitle-weaver.html) · [Correct my Anki cards](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#en) · [Try the drift demo](https://damienharry.github.io/bilingual-subtitle-weaver/#drift) · [Try Anki cards](https://damienharry.github.io/bilingual-subtitle-weaver/#cards) · [Command line](#command-line) · [Current source ZIP](https://github.com/DamienHarry/bilingual-subtitle-weaver/archive/refs/heads/main.zip) · [中文说明](#chinese-guide) · [Issues](https://github.com/DamienHarry/bilingual-subtitle-weaver/issues)
 
 [![After a 450 ms correction and 80 ms snap, cues A3 and A4 share translation B3. A5 remains a sound caption.](example.svg)](https://damienharry.github.io/bilingual-subtitle-weaver/)
 
 **Offline use** · Download `bilingual-subtitle-weaver.html` and open it in a modern browser for offset estimation, grouped preview and Anki cards. No installation is required. To use the current source ZIP, extract it and open `index.html`.
 
-[Release notes](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.2.0) · [SHA-256 checksums](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/SHA256SUMS.txt) · [Earlier versions](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases)
+[Release notes](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.3.0) · [SHA-256 checksums](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.3.0/SHA256SUMS.txt) · [Earlier versions](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases)
 
 ## A one-minute example
 
@@ -57,13 +57,13 @@ Choose **A2** and lock **A2+A3/B2** to keep the reply together. Rehearse both si
 
 ## Correct a card you already study
 
-[Try the two replies](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#en) · [Save the updates page](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/updates.html) · [Walkthrough and screenshots](docs/updates.md)
+[Try the two replies](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#en) · [Save the updates page](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.3.0/updates.html) · [Walkthrough and screenshots](docs/updates.md)
 
 Two cards say “Thanks!” Change the first at 13 seconds to “Thank you!” and keep a personal edit on the second at 17 seconds. A normal import can create an extra note when you change the front. In the [temporary Anki test](dev/import_updates.py), the reviewed update kept all three cards, their IDs and their review schedules.
 
 Keep your original labeled TSV. Compare it against the correction and an Anki Desktop notes export with HTML and unique IDs. **Back up first.** Choose individual changes and recheck a fresh export before importing into the same collection. A stale file can overwrite edits or recreate deleted notes. The example cannot save an import.
 
-For [counts only](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/updates.cjs), run `node updates.cjs original.tsv corrected.tsv notes.txt`. The standalone command prints no dialogue, note identifiers or filenames.
+For [counts only](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.3.0/updates.cjs), run `node updates.cjs original.tsv corrected.tsv notes.txt`. The standalone command prints no dialogue, note identifiers or filenames.
 
 **Same counts, same note?** [Recreate a note without changing the words](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#identity). Both exports show one to review, one on hold and one up to date. The original note has gone. In a temporary Anki collection, importing the old correction in this situation created a fourth note. [Try the counts-only check](docs/updates.md#same-counts-same-note) with `node updates.cjs --demo`.
 
@@ -116,7 +116,7 @@ Every start or end forms a boundary. Intervals are half-open. Silent gaps stay s
 
 ## <a name="chinese-guide"></a>中文说明
 
-[**下载 v1.2.0 单文件版**](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/bilingual-subtitle-weaver.html) · [版本说明](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.2.0) · [SHA-256 校验文件](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/SHA256SUMS.txt)
+[**下载 v1.3.0 单文件版**](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.3.0/bilingual-subtitle-weaver.html) · [版本说明](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/tag/v1.3.0) · [SHA-256 校验文件](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.3.0/SHA256SUMS.txt)
 
 下载后用现代浏览器直接打开，即可使用时间校准、分组预览与 Anki 制卡。若选择源码 ZIP，请先解压再打开 `index.html`。
 
@@ -136,7 +136,7 @@ Every start or end forms a boundary. Intervals are half-open. Silent gaps stay s
 
 ### 已经学过的卡片如何修订
 
-[体验两个“谢谢”](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#zh) · [下载修订工具](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.2.0/updates.html) · [中文步骤与截图](docs/updates.md#chinese-updates)
+[体验两个“谢谢”](https://damienharry.github.io/bilingual-subtitle-weaver/updates.html#zh) · [下载修订工具](https://github.com/DamienHarry/bilingual-subtitle-weaver/releases/download/v1.3.0/updates.html) · [中文步骤与截图](docs/updates.md#chinese-updates)
 
 改了卡片正面再直接导入，可能多出一条笔记。先备份，依次选择最初带课程标签的表格、修订版和带 HTML 与 GUID 的 Anki 纯文本笔记。第 13 秒的 “Thanks!” 可以修正，第 17 秒有个人批注的卡片保持原样。重新导出笔记核对后，再立即导入原集合。过期文件可能覆盖修改或重建已删除的笔记。需要继续修订时，还可以核实导入结果，保存下次比对用的原版。
 
